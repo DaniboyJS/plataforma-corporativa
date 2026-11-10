@@ -1,22 +1,24 @@
 package br.com.plataforma;
 
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 public class Main extends Application {
 
     @Override
-    public void start(Stage stage) {
-        Label label = new Label("Plataforma Corporativa");
+    public void start(Stage stage) throws Exception {
+        FXMLLoader loader = new FXMLLoader(
+            getClass().getResource("/fxml/login.fxml")
+        );
 
-        StackPane root = new StackPane(label);
-        Scene scene = new Scene(root, 800, 500);
+        Scene scene = new Scene(loader.load());
 
         stage.setTitle("Plataforma Corporativa");
         stage.setScene(scene);
+        stage.setMinWidth(600);
+        stage.setMinHeight(400);
         stage.show();
     }
 
@@ -24,4 +26,3 @@ public class Main extends Application {
         launch(args);
     }
 }
-//TESTE DO GITHUB HEHE

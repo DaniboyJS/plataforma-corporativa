@@ -1,0 +1,60 @@
+.root {
+    -fx-background-color: #F1F4F9;
+    -fx-font-family: "Arial";
+}
+
+.login-card {
+    -fx-background-color: white;
+    -fx-padding: 40px;
+    -fx-background-radius: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 20, 0, 0, 5);
+}
+
+.title {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1E293B;
+}
+
+.subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #64748B;
+}
+
+.field-label {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #334155;
+}
+
+.text-field, .password-field {
+    -fx-pref-height: 42px;
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 0 12px;
+}
+
+.text-field:focused, .password-field:focused {
+    -fx-border-color: #2563EB;
+}
+
+.login-button {
+    -fx-background-color: #2563EB;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-pref-height: 44px;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+
+.login-button:hover {
+    -fx-background-color: #1D4ED8;
+}
+
+.message {
+    -fx-text-fill: #DC2626;
+    -fx-font-size: 12px;
+}

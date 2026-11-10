@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      alignment="CENTER"
+      spacing="16"
+      stylesheets="@../css/login.css"
+      prefWidth="900"
+      prefHeight="600"
+      styleClass="root">
+
+    <VBox alignment="CENTER" spacing="10" maxWidth="360"
+          styleClass="login-card">
+
+        <Label text="Plataforma Corporativa"
+               styleClass="title"/>
+
+        <Label text="Acesse sua conta"
+               styleClass="subtitle"/>
+
+        <VBox spacing="6">
+            <Label text="Usuário" styleClass="field-label"/>
+            <TextField fx:id="usernameField"
+                       promptText="Digite seu usuário"/>
+        </VBox>
+
+        <VBox spacing="6">
+            <Label text="Senha" styleClass="field-label"/>
+            <PasswordField fx:id="passwordField"
+                           promptText="Digite sua senha"/>
+        </VBox>
+
+        <Button text="Entrar"
+                fx:id="loginButton"
+                maxWidth="Infinity"
+                styleClass="login-button"/>
+
+        <Label fx:id="messageLabel"
+               text=""
+               styleClass="message"/>
+    </VBox>
+
+</VBox>
