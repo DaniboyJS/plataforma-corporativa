@@ -5,6 +5,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/25"
       xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.plataforma.controller.LoginController"
       alignment="CENTER"
       styleClass="root"
       stylesheets="@../css/login.css"
@@ -49,6 +50,7 @@
 
         <Button text="ENTRAR"
                 fx:id="loginButton"
+                onAction="#handleLogin"
                 maxWidth="Infinity"
                 styleClass="login-button"/>
 
@@ -58,16 +60,19 @@
 
         <VBox alignment="CENTER" spacing="12">
             <Hyperlink text="Solicitar acesso inicial"
-                       fx:id="requestAccessLink"/>
+                       fx:id="requestAccessLink"
+                       onAction="#handleRequestAccess"/>
 
             <Hyperlink text="Esqueci minha senha"
-                       fx:id="recoverPasswordLink"/>
+                       fx:id="recoverPasswordLink"
+                       onAction="#handleRecoverPassword"/>
         </VBox>
 
         <Separator/>
 
         <Hyperlink text="Encontrou algum problema? Relatar erro"
                    fx:id="reportErrorLink"
+                   onAction="#handleReportError"
                    styleClass="support-link"/>
 
     </VBox>
