@@ -1,0 +1,44 @@
+@import "login.css";
+
+/* Cartão de primeiro acesso */
+
+.first-access-card {
+    -fx-background-color: #111D2E;
+    -fx-padding: 32px;
+    -fx-background-radius: 12px;
+    -fx-border-color: #263F57;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 25, 0.2, 0, 8);
+}
+
+/* Botão secundário */
+
+.secondary-button {
+    -fx-background-color: #1B3045;
+    -fx-text-fill: #C6D5E5;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-pref-height: 40px;
+    -fx-background-radius: 5px;
+    -fx-border-color: #31516A;
+    -fx-border-radius: 5px;
+    -fx-cursor: hand;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #263F57;
+    -fx-border-color: #42DDF5;
+}
+
+/* Mensagens */
+
+.success-message {
+    -fx-text-fill: #45D69A;
+    -fx-font-size: 11px;
+}
+
+.error-message {
+    -fx-text-fill: #FF6685;
+    -fx-font-size: 11px;
+}

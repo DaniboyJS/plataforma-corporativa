@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.plataforma.workspace.controller.WorkspaceController"
+      alignment="TOP_CENTER"
+      spacing="20"
+      prefWidth="1000"
+      prefHeight="650"
+      styleClass="workspace-container"
+      stylesheets="@../../css/workspace/workspace.css">
+
+    <!-- Barra superior -->
+    <HBox alignment="CENTER_RIGHT"
+          styleClass="topbar">
+
+        <Region HBox.hgrow="ALWAYS"/>
+
+        <Button text="Sair"
+                fx:id="logoutButton"
+                onAction="#handleLogout"
+                styleClass="logout-button"/>
+    </HBox>
+
+    <!-- Cabeçalho -->
+    <VBox alignment="CENTER"
+          spacing="8">
+
+        <Label text="PLATAFORMA CORPORATIVA"
+               styleClass="page-title"/>
+
+        <Label fx:id="welcomeLabel"
+               styleClass="page-subtitle"/>
+
+        <Label fx:id="roleLabel"
+               styleClass="user-role"/>
+    </VBox>
+
+    <Separator/>
+
+    <!-- Conteúdo dinâmico -->
+    <VBox fx:id="contentBox"
+          spacing="15"
+          alignment="CENTER"
+          maxWidth="500"
+          styleClass="info-card"/>
+
+</VBox>

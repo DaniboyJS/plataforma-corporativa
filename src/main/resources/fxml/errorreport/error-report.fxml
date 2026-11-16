@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.plataforma.errorreport.controller.ErrorReportController"
+      alignment="CENTER"
+      spacing="15"
+      styleClass="root"
+      stylesheets="@../../css/login/login.css">
+
+    <padding>
+        <Insets top="30"
+                right="30"
+                bottom="30"
+                left="30"/>
+    </padding>
+
+    <VBox alignment="CENTER"
+          spacing="12"
+          maxWidth="430"
+          styleClass="login-card">
+
+        <Label text="PLATAFORMA CORPORATIVA"
+               styleClass="brand-title"/>
+
+        <Label text="Relatar um erro"
+               styleClass="login-subtitle"/>
+
+        <Label text="Descreva o problema encontrado no sistema."
+               styleClass="login-subtitle"
+               wrapText="true"/>
+
+        <TextField fx:id="nameField"
+                   promptText="Nome completo"
+                   maxWidth="Infinity"/>
+
+        <TextField fx:id="emailField"
+                   promptText="E-mail corporativo"
+                   maxWidth="Infinity"/>
+
+        <TextArea fx:id="descriptionField"
+                  promptText="Descreva o problema..."
+                  wrapText="true"
+                  prefRowCount="5"
+                  maxWidth="Infinity"/>
+
+        <Button text="Enviar relato"
+                onAction="#handleSubmitReport"
+                maxWidth="Infinity"
+                styleClass="login-button"/>
+
+        <Label fx:id="messageLabel"
+               wrapText="true"
+               styleClass="message-label"/>
+
+        <Hyperlink text="Voltar ao login"
+                   onAction="#handleBackToLogin"/>
+
+    </VBox>
+
+</VBox>
