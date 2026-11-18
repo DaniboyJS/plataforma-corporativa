@@ -21,6 +21,7 @@
         <VBox alignment="CENTER" spacing="8">
             <Label text="PLATAFORMA CORPORATIVA"
                    styleClass="brand-title"/>
+
             <Label text="PRIMEIRO ACESSO"
                    styleClass="brand-subtitle"/>
         </VBox>
@@ -28,20 +29,15 @@
         <VBox alignment="CENTER" spacing="6">
             <Label text="Crie sua conta"
                    styleClass="title"/>
+
             <Label text="Defina suas credenciais profissionais"
                    styleClass="subtitle"/>
         </VBox>
 
         <VBox spacing="7">
-            <Label text="Nome completo"
-                   styleClass="field-label"/>
-            <TextField fx:id="nameField"
-                       promptText="Seu nome completo"/>
-        </VBox>
-
-        <VBox spacing="7">
             <Label text="E-mail profissional"
                    styleClass="field-label"/>
+
             <TextField fx:id="emailField"
                        promptText="nome@empresa.com"/>
         </VBox>
@@ -49,6 +45,7 @@
         <VBox spacing="7">
             <Label text="Senha"
                    styleClass="field-label"/>
+
             <PasswordField fx:id="passwordField"
                            promptText="Mínimo de 8 caracteres"/>
         </VBox>
@@ -56,6 +53,7 @@
         <VBox spacing="7">
             <Label text="Confirmar senha"
                    styleClass="field-label"/>
+
             <PasswordField fx:id="confirmPasswordField"
                            promptText="Digite a senha novamente"/>
         </VBox>
@@ -74,4 +72,5 @@
                    onAction="#handleBackToLogin"/>
 
     </VBox>
+
 </VBox>

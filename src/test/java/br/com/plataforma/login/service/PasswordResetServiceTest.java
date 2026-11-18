@@ -1,12 +1,11 @@
-package br.com.plataforma;
+package br.com.plataforma.login.service;
 
 import br.com.plataforma.database.Database;
-import br.com.plataforma.employee.model.EmploymentStatus;
+import br.com.plataforma.employee.model.Employee;
 import br.com.plataforma.employee.model.Role;
+import br.com.plataforma.employee.repository.EmployeeRepository;
 import br.com.plataforma.login.model.User;
 import br.com.plataforma.login.repository.UserRepository;
-import br.com.plataforma.login.service.PasswordHasher;
-import br.com.plataforma.login.service.PasswordResetService;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +13,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,7 +28,9 @@ class PasswordResetServiceTest {
     Path tempDir;
 
     private String previousDbPath;
+    private String previousAdministrativeDbPath;
 
+    private EmployeeRepository employeeRepository;
     private UserRepository userRepository;
     private PasswordResetService passwordResetService;
 
@@ -31,40 +38,129 @@ class PasswordResetServiceTest {
     private final String oldPassword = "SenhaAntiga123";
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws SQLException {
 
-        previousDbPath = System.getProperty("plataforma.db.path");
+        previousDbPath =
+                System.getProperty("plataforma.db.path");
+
+        previousAdministrativeDbPath =
+                System.getProperty("plataforma.empresa.db.path");
 
         System.setProperty(
                 "plataforma.db.path",
-                tempDir.resolve("test.db").toString()
+                tempDir.resolve("plataforma_test.db").toString()
+        );
+
+        System.setProperty(
+                "plataforma.empresa.db.path",
+                tempDir.resolve("empresa_test.db").toString()
         );
 
         Database.initialize();
 
-        userRepository = new UserRepository();
+        createAdministrativeDatabase();
+
+        employeeRepository = new EmployeeRepository();
+        userRepository = new UserRepository(employeeRepository);
+
+        Employee employee = createEmployee(
+                "Usuario Teste",
+                email
+        );
 
         userRepository.createAccount(
-                "Usuário Teste",
-                email,
+                employee.getId(),
                 Role.FUNCIONARIO,
-                EmploymentStatus.ATIVO,
                 PasswordHasher.hashPassword(oldPassword)
         );
 
-        passwordResetService = new PasswordResetService(userRepository);
+        passwordResetService =
+                new PasswordResetService(userRepository);
+    }
+
+    private void createAdministrativeDatabase() throws SQLException {
+
+        String databasePath =
+                System.getProperty("plataforma.empresa.db.path");
+
+        try (Connection connection =
+                     DriverManager.getConnection(
+                             "jdbc:sqlite:" + databasePath
+                     );
+             Statement statement = connection.createStatement()) {
+
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS employees (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name TEXT NOT NULL,
+                        email TEXT NOT NULL UNIQUE
+                    )
+                    """);
+        }
+    }
+
+    private Employee createEmployee(String name, String email)
+            throws SQLException {
+
+        String databasePath =
+                System.getProperty("plataforma.empresa.db.path");
+
+        String sql = """
+                INSERT INTO employees (name, email)
+                VALUES (?, ?)
+                """;
+
+        try (Connection connection =
+                     DriverManager.getConnection(
+                             "jdbc:sqlite:" + databasePath
+                     );
+             PreparedStatement statement =
+                     connection.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS
+                     )) {
+
+            statement.setString(1, name);
+            statement.setString(2, email);
+            statement.executeUpdate();
+
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+
+                if (keys.next()) {
+                    return new Employee(
+                            keys.getInt(1),
+                            name,
+                            email
+                    );
+                }
+            }
+        }
+
+        throw new SQLException(
+                "Não foi possível obter o ID do funcionário criado."
+        );
     }
 
     @AfterEach
     void tearDown() {
 
-        if (previousDbPath == null) {
-            System.clearProperty("plataforma.db.path");
+        restoreProperty(
+                "plataforma.db.path",
+                previousDbPath
+        );
+
+        restoreProperty(
+                "plataforma.empresa.db.path",
+                previousAdministrativeDbPath
+        );
+    }
+
+    private void restoreProperty(String property, String previousValue) {
+
+        if (previousValue == null) {
+            System.clearProperty(property);
         } else {
-            System.setProperty(
-                    "plataforma.db.path",
-                    previousDbPath
-            );
+            System.setProperty(property, previousValue);
         }
     }
 

@@ -1,3 +1,4 @@
+
 package br.com.plataforma.errorreport.repository;
 
 import br.com.plataforma.database.Database;
@@ -12,54 +13,76 @@ public class ErrorReportRepository {
 
     public ErrorReport save(ErrorReport report) {
 
-        String sql = """
+        String employeeSql = """
+                SELECT id
+                FROM employees
+                WHERE email = ?
+                """;
+
+        String reportSql = """
                 INSERT INTO error_reports (
                     employee_id,
                     reporter_name,
                     description,
                     created_at
                 )
-                SELECT
-                    id,
-                    ?,
-                    ?,
-                    ?
-                FROM employees
-                WHERE email = ?
+                VALUES (?, ?, ?, ?)
                 """;
 
-        try (Connection connection = Database.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try {
+            int employeeId;
 
-            statement.setString(1, report.getReporterName());
-            statement.setString(2, report.getDescription());
-            statement.setString(3, report.getCreatedAt().toString());
-            statement.setString(4, report.getReporterEmail());
+            // Consulta o banco administrativo.
+            try (Connection connection =
+                         Database.getAdministrativeConnection();
+                 PreparedStatement statement =
+                         connection.prepareStatement(employeeSql)) {
 
-            int affectedRows = statement.executeUpdate();
+                statement.setString(1, report.getReporterEmail());
 
-            if (affectedRows == 0) {
-                throw new IllegalArgumentException(
-                        "Funcionário não encontrado para o e-mail informado."
-                );
+                try (ResultSet resultSet = statement.executeQuery()) {
+
+                    if (!resultSet.next()) {
+                        throw new IllegalArgumentException(
+                                "Funcionário não encontrado para o e-mail informado."
+                        );
+                    }
+
+                    employeeId = resultSet.getInt("id");
+                }
             }
 
             int generatedId;
 
-            try (PreparedStatement idStatement =
-                         connection.prepareStatement(
-                                 "SELECT last_insert_rowid()"
-                         );
-                 ResultSet resultSet = idStatement.executeQuery()) {
+            // Grava o relato no banco da aplicação.
+            try (Connection connection = Database.getConnection();
+                 PreparedStatement statement =
+                         connection.prepareStatement(reportSql)) {
 
-                if (!resultSet.next()) {
-                    throw new SQLException(
-                            "Não foi possível recuperar o ID do relato."
-                    );
+                statement.setInt(1, employeeId);
+                statement.setString(2, report.getReporterName());
+                statement.setString(3, report.getDescription());
+                statement.setString(
+                        4,
+                        report.getCreatedAt().toString()
+                );
+
+                statement.executeUpdate();
+
+                try (PreparedStatement idStatement =
+                             connection.prepareStatement(
+                                     "SELECT last_insert_rowid()"
+                             );
+                     ResultSet resultSet = idStatement.executeQuery()) {
+
+                    if (!resultSet.next()) {
+                        throw new SQLException(
+                                "Não foi possível recuperar o ID do relato."
+                        );
+                    }
+
+                    generatedId = resultSet.getInt(1);
                 }
-
-                generatedId = resultSet.getInt(1);
             }
 
             return new ErrorReport(
@@ -71,7 +94,6 @@ public class ErrorReportRepository {
             );
 
         } catch (SQLException e) {
-
             throw new RuntimeException(
                     "Erro ao salvar o relato no banco de dados.",
                     e

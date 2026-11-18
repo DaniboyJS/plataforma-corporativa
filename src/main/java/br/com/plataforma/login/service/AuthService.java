@@ -1,19 +1,29 @@
-
 package br.com.plataforma.login.service;
 
 import java.util.Locale;
+import java.util.Optional;
 
-import br.com.plataforma.employee.model.EmploymentStatus;
+import br.com.plataforma.employee.model.Employee;
 import br.com.plataforma.employee.model.Role;
+import br.com.plataforma.employee.repository.EmployeeRepository;
 import br.com.plataforma.login.model.User;
 import br.com.plataforma.login.repository.UserRepository;
 
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final EmployeeRepository employeeRepository;
 
     public AuthService(UserRepository userRepository) {
+        this(userRepository, new EmployeeRepository());
+    }
+
+    public AuthService(
+            UserRepository userRepository,
+            EmployeeRepository employeeRepository
+    ) {
         this.userRepository = userRepository;
+        this.employeeRepository = employeeRepository;
     }
 
     private String normalizeAndValidateEmail(String email) {
@@ -24,7 +34,8 @@ public class AuthService {
             );
         }
 
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        String normalizedEmail =
+                email.trim().toLowerCase(Locale.ROOT);
 
         if (!normalizedEmail.matches(
                 "^[\\p{L}0-9+_.-]+@[\\p{L}0-9.-]+\\.[\\p{L}]{2,}$"
@@ -47,7 +58,8 @@ public class AuthService {
             return null;
         }
 
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        String normalizedEmail =
+                email.trim().toLowerCase(Locale.ROOT);
 
         User user = userRepository.findByEmail(normalizedEmail);
 
@@ -68,19 +80,13 @@ public class AuthService {
     }
 
     public void firstAccess(
-            String name,
             String email,
             String password,
             String passwordConfirmation
     ) {
 
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException(
-                    "O nome é obrigatório."
-            );
-        }
-
-        String normalizedEmail = normalizeAndValidateEmail(email);
+        String normalizedEmail =
+                normalizeAndValidateEmail(email);
 
         if (password == null || password.length() < 8) {
             throw new IllegalArgumentException(
@@ -94,63 +100,27 @@ public class AuthService {
             );
         }
 
-        if (userRepository.emailExists(normalizedEmail)) {
-            throw new IllegalArgumentException(
-                    "Este e-mail já está cadastrado."
-            );
-        }
+        Optional<Employee> employeeOptional =
+                employeeRepository.findByEmail(normalizedEmail);
 
-        String passwordHash = PasswordHasher.hashPassword(password);
-
-        userRepository.createAccount(
-                name.trim(),
-                normalizedEmail,
-                Role.FUNCIONARIO,
-                EmploymentStatus.ATIVO,
-                passwordHash
+        Employee employee = employeeOptional.orElseThrow(
+                () -> new IllegalArgumentException(
+                        "Nenhum funcionário foi encontrado com esse e-mail."
+                )
         );
-    }
 
-    public void registerEmployee(
-            String name,
-            String email,
-            Role role,
-            String password
-    ) {
-
-        if (name == null || name.isBlank()) {
+        if (userRepository.accountExists(employee.getId())) {
             throw new IllegalArgumentException(
-                    "O nome do funcionário é obrigatório."
+                    "Este funcionário já possui uma conta de acesso."
             );
         }
 
-        String normalizedEmail = normalizeAndValidateEmail(email);
-
-        if (password == null || password.length() < 8) {
-            throw new IllegalArgumentException(
-                    "A senha deve possuir pelo menos 8 caracteres."
-            );
-        }
-
-        if (role == null) {
-            throw new IllegalArgumentException(
-                    "O cargo do funcionário é obrigatório."
-            );
-        }
-
-        if (userRepository.emailExists(normalizedEmail)) {
-            throw new IllegalArgumentException(
-                    "Este e-mail já está cadastrado."
-            );
-        }
-
-        String passwordHash = PasswordHasher.hashPassword(password);
+        String passwordHash =
+                PasswordHasher.hashPassword(password);
 
         userRepository.createAccount(
-                name.trim(),
-                normalizedEmail,
-                role,
-                EmploymentStatus.ATIVO,
+                employee.getId(),
+                Role.FUNCIONARIO,
                 passwordHash
         );
     }

@@ -1,9 +1,11 @@
 package br.com.plataforma.login.controller;
 
 import br.com.plataforma.database.Database;
+import br.com.plataforma.employee.repository.EmployeeRepository;
 import br.com.plataforma.login.model.User;
 import br.com.plataforma.login.repository.UserRepository;
 import br.com.plataforma.login.service.AuthService;
+import br.com.plataforma.session.Session;
 import br.com.plataforma.workspace.controller.WorkspaceController;
 
 import java.io.IOException;
@@ -12,12 +14,12 @@ import java.net.URL;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
-import javafx.stage.Stage;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.stage.Stage;
 
 public class LoginController {
 
@@ -52,15 +54,23 @@ public class LoginController {
         Database.initialize();
 
         UserRepository userRepository = new UserRepository();
-        authService = new AuthService(userRepository);
+        EmployeeRepository employeeRepository = new EmployeeRepository();
+
+        authService = new AuthService(
+                userRepository,
+                employeeRepository
+        );
     }
 
-    private FXMLLoader createLoader(String resourcePath) throws IOException {
+    private FXMLLoader createLoader(String resourcePath)
+            throws IOException {
 
         URL resource = getClass().getResource(resourcePath);
 
         if (resource == null) {
-            throw new IOException("FXML não encontrado: " + resourcePath);
+            throw new IOException(
+                    "FXML não encontrado: " + resourcePath
+            );
         }
 
         return new FXMLLoader(resource);
@@ -74,11 +84,6 @@ public class LoginController {
 
         if (email.isEmpty() || password.isEmpty()) {
             messageLabel.setText("Preencha todos os campos.");
-            return;
-        }
-
-        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
-            messageLabel.setText("Informe um e-mail válido.");
             return;
         }
 
@@ -97,6 +102,8 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
+            Session.start(user);
+
             WorkspaceController controller = loader.getController();
             controller.setUser(user);
 
@@ -108,8 +115,13 @@ public class LoginController {
 
         } catch (IOException | RuntimeException e) {
 
+            Session.end();
+
             e.printStackTrace();
-            messageLabel.setText("Erro ao abrir o ambiente de trabalho.");
+
+            messageLabel.setText(
+                    "Erro ao abrir o ambiente de trabalho."
+            );
         }
     }
 
@@ -127,12 +139,17 @@ public class LoginController {
             Stage stage = (Stage) requestAccessLink.getScene().getWindow();
 
             stage.setScene(scene);
-            stage.setTitle("Primeiro Acesso - Plataforma Corporativa");
+            stage.setTitle(
+                    "Primeiro Acesso - Plataforma Corporativa"
+            );
 
         } catch (IOException | RuntimeException e) {
 
             e.printStackTrace();
-            messageLabel.setText("Erro ao abrir a tela de primeiro acesso.");
+
+            messageLabel.setText(
+                    "Erro ao abrir a tela de primeiro acesso."
+            );
         }
     }
 
@@ -150,11 +167,14 @@ public class LoginController {
             Stage stage = (Stage) recoverPasswordLink.getScene().getWindow();
 
             stage.setScene(scene);
-            stage.setTitle("Recuperação de Senha - Plataforma Corporativa");
+            stage.setTitle(
+                    "Recuperação de Senha - Plataforma Corporativa"
+            );
 
         } catch (IOException | RuntimeException e) {
 
             e.printStackTrace();
+
             messageLabel.setText(
                     "Erro ao abrir a tela de recuperação de senha."
             );
@@ -172,15 +192,17 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
-            Stage stage = (Stage) reportErrorLink
-                    .getScene().getWindow();
+            Stage stage = (Stage) reportErrorLink.getScene().getWindow();
 
             stage.setScene(scene);
-            stage.setTitle("Relatar um erro - Plataforma Corporativa");
+            stage.setTitle(
+                    "Relatar um erro - Plataforma Corporativa"
+            );
 
         } catch (IOException | RuntimeException e) {
 
             e.printStackTrace();
+
             messageLabel.setText(
                     "Erro ao abrir a tela de relato de erros."
             );

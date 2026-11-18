@@ -1,4 +1,4 @@
-package br.com.plataforma;
+package br.com.plataforma.login.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 

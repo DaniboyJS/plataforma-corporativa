@@ -5,6 +5,7 @@ import br.com.plataforma.login.service.AuthService;
 
 import java.io.IOException;
 
+import br.com.plataforma.employee.repository.EmployeeRepository;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -16,7 +17,6 @@ import javafx.stage.Stage;
 
 public class FirstAccessController {
 
-    @FXML private TextField nameField;
     @FXML private TextField emailField;
     @FXML private PasswordField passwordField;
     @FXML private PasswordField confirmPasswordField;
@@ -27,14 +27,17 @@ public class FirstAccessController {
 
     @FXML
     public void initialize() {
-        authService = new AuthService(new UserRepository());
+        authService = new AuthService(
+                new UserRepository(),
+                new EmployeeRepository()
+        );
+
         messageLabel.setText("");
     }
 
     @FXML
     private void handleRegister() {
 
-        String name = nameField.getText();
         String email = emailField.getText();
         String password = passwordField.getText();
         String confirmation = confirmPasswordField.getText();
@@ -42,7 +45,6 @@ public class FirstAccessController {
         try {
 
             authService.firstAccess(
-                    name,
                     email,
                     password,
                     confirmation
@@ -50,7 +52,6 @@ public class FirstAccessController {
 
             messageLabel.setText("Conta criada com sucesso!");
 
-            nameField.clear();
             emailField.clear();
             passwordField.clear();
             confirmPasswordField.clear();

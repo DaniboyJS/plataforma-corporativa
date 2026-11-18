@@ -1,3 +1,4 @@
+
 package br.com.plataforma.database;
 
 import java.io.File;
@@ -5,46 +6,33 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.ResultSet;
 
 public class Database {
 
-    private static final String DB_PATH_PROPERTY = "plataforma.db.path";
-    private static final String DEFAULT_DB_PATH = "data/plataforma.db";
+    private static final String DB_PATH_PROPERTY =
+            "plataforma.db.path";
 
-    private static String getDatabaseUrl() {
-        String path = System.getProperty(
-                DB_PATH_PROPERTY,
-                DEFAULT_DB_PATH
-        );
+    private static final String ADMIN_DB_PATH_PROPERTY =
+            "plataforma.empresa.db.path";
 
-        return "jdbc:sqlite:" + path;
+    private static final String DEFAULT_DB_PATH =
+            "data/plataforma.db";
+
+    private static final String DEFAULT_ADMIN_DB_PATH =
+            "data/empresa.db";
+
+    private static String getApplicationDatabasePath() {
+        return System.getProperty(DB_PATH_PROPERTY, DEFAULT_DB_PATH);
     }
 
-    public static Connection getConnection() throws SQLException {
-
-        Connection connection = DriverManager.getConnection(
-                getDatabaseUrl()
+    private static String getAdministrativeDatabasePath() {
+        return System.getProperty(
+                ADMIN_DB_PATH_PROPERTY,
+                DEFAULT_ADMIN_DB_PATH
         );
-
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA foreign_keys = ON");
-
-        } catch (SQLException e) {
-            connection.close();
-            throw e;
-        }
-
-        return connection;
     }
 
-    public static void initialize() {
-
-        String path = System.getProperty(
-                DB_PATH_PROPERTY,
-                DEFAULT_DB_PATH
-        );
-
+    private static void createParentDirectory(String path) {
         File databaseFile = new File(path);
         File directory = databaseFile.getAbsoluteFile().getParentFile();
 
@@ -55,85 +43,89 @@ public class Database {
                 );
             }
         }
+    }
 
-        String employeesTable = """
-                CREATE TABLE IF NOT EXISTS employees (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT NOT NULL,
-                    email TEXT NOT NULL UNIQUE,
-                    role TEXT NOT NULL
-                        CHECK (role IN ('FUNCIONARIO', 'GESTOR', 'DIRETOR')),
-                    employment_status TEXT NOT NULL
-                        CHECK (employment_status IN ('ATIVO', 'DESLIGADO'))
-                );
-                """;
+    // Banco principal da aplicação: leitura e escrita.
+    public static Connection getConnection() throws SQLException {
+
+        Connection connection = DriverManager.getConnection(
+                "jdbc:sqlite:" + getApplicationDatabasePath()
+        );
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
+        } catch (SQLException e) {
+            connection.close();
+            throw e;
+        }
+
+        return connection;
+    }
+
+    // Banco administrativo: somente leitura.
+    public static Connection getAdministrativeConnection()
+            throws SQLException {
+
+        File databaseFile = new File(getAdministrativeDatabasePath());
+
+        if (!databaseFile.exists()) {
+            throw new SQLException(
+                    "O banco administrativo não foi encontrado: "
+                            + databaseFile.getAbsolutePath()
+            );
+        }
+
+        String databaseUri = databaseFile.toURI().toString();
+        String databaseUrl = "jdbc:sqlite:" + databaseUri + "?mode=ro";
+
+        Connection connection = DriverManager.getConnection(databaseUrl);
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA query_only = ON");
+        } catch (SQLException e) {
+            connection.close();
+            throw e;
+        }
+
+        return connection;
+    }
+
+    // Inicializa exclusivamente o banco da aplicação.
+    public static void initialize() {
+
+        String applicationPath = getApplicationDatabasePath();
+
+        createParentDirectory(applicationPath);
+
+        initializeApplicationDatabase();
+
+        System.out.println(
+                "Banco de dados da aplicação inicializado com sucesso!"
+        );
+    }
+
+    private static void initializeApplicationDatabase() {
 
         String usersTable = """
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     employee_id INTEGER NOT NULL UNIQUE,
                     password_hash TEXT NOT NULL,
-                    FOREIGN KEY (employee_id)
-                        REFERENCES employees(id)
-                );
-                """;
-
-        String errorReportsTable = """
-                CREATE TABLE IF NOT EXISTS error_reports (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    employee_id INTEGER NOT NULL,
-                    reporter_name TEXT NOT NULL,
-                    description TEXT NOT NULL,
-                    created_at TEXT NOT NULL,
-                    FOREIGN KEY (employee_id)
-                        REFERENCES employees(id)
+                    role TEXT NOT NULL
+                        CHECK (role IN ('FUNCIONARIO', 'GESTOR', 'DIRETOR')),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
                 """;
 
         try (Connection connection = getConnection();
              Statement statement = connection.createStatement()) {
 
-            statement.execute(employeesTable);
             statement.execute(usersTable);
-            statement.execute(errorReportsTable);
-
-            addReporterNameColumn(connection);
-
-            System.out.println("Banco de dados inicializado com sucesso!");
 
         } catch (SQLException e) {
             throw new RuntimeException(
-                    "Erro ao inicializar o banco de dados.", e
+                    "Erro ao inicializar o banco da aplicação.", e
             );
-        }
-    }
-
-    private static void addReporterNameColumn(Connection connection)
-            throws SQLException {
-
-        boolean columnExists = false;
-
-        try (Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery(
-                     "PRAGMA table_info(error_reports)"
-             )) {
-
-            while (resultSet.next()) {
-                if ("reporter_name".equals(
-                        resultSet.getString("name"))) {
-                    columnExists = true;
-                    break;
-                }
-            }
-        }
-
-        if (!columnExists) {
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("""
-                        ALTER TABLE error_reports
-                        ADD COLUMN reporter_name TEXT NOT NULL DEFAULT ''
-                        """);
-            }
         }
     }
 }

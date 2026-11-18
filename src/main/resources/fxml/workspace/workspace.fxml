@@ -3,49 +3,78 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox xmlns="http://javafx.com/javafx/25"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="br.com.plataforma.workspace.controller.WorkspaceController"
-      alignment="TOP_CENTER"
-      spacing="20"
-      prefWidth="1000"
-      prefHeight="650"
-      styleClass="workspace-container"
-      stylesheets="@../../css/workspace/workspace.css">
+<BorderPane fx:id="workspaceRoot"
+            xmlns="http://javafx.com/javafx/25"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="br.com.plataforma.workspace.controller.WorkspaceController"
+            prefWidth="1200"
+            prefHeight="760"
+            styleClass="workspace-container"
+            stylesheets="@../../css/workspace/workspace.css">
 
-    <!-- Barra superior -->
-    <HBox alignment="CENTER_RIGHT"
-          styleClass="topbar">
+    <top>
+        <HBox alignment="CENTER_LEFT"
+              spacing="18"
+              styleClass="topbar">
 
-        <Region HBox.hgrow="ALWAYS"/>
+            <VBox spacing="3">
+                <Label text="PLATAFORMA CORPORATIVA"
+                       styleClass="sidebar-title"/>
+                <Label text="GESTÃO E ORGANIZAÇÃO"
+                       styleClass="sidebar-subtitle"/>
+            </VBox>
 
-        <Button text="Sair"
-                fx:id="logoutButton"
-                onAction="#handleLogout"
-                styleClass="logout-button"/>
-    </HBox>
+            <Region HBox.hgrow="ALWAYS"/>
 
-    <!-- Cabeçalho -->
-    <VBox alignment="CENTER"
-          spacing="8">
+            <VBox alignment="CENTER_RIGHT" spacing="3">
+                <Label fx:id="userNameLabel"
+                       text="Usuário"
+                       styleClass="user-name"/>
+                <Label fx:id="roleLabel"
+                       text="Cargo"
+                       styleClass="user-role"/>
+            </VBox>
 
-        <Label text="PLATAFORMA CORPORATIVA"
-               styleClass="page-title"/>
+            <Separator orientation="VERTICAL"/>
 
-        <Label fx:id="welcomeLabel"
-               styleClass="page-subtitle"/>
+            <Label fx:id="sessionLabel"
+                   text="Sessão: 00:00:00"
+                   styleClass="session-label"/>
 
-        <Label fx:id="roleLabel"
-               styleClass="user-role"/>
-    </VBox>
+            <Button text="Sair"
+                    onAction="#handleLogout"
+                    styleClass="logout-button"/>
+        </HBox>
+    </top>
 
-    <Separator/>
+    <left>
+        <VBox fx:id="sidebarContainer"
+              spacing="12"
+              prefWidth="225"
+              styleClass="workspace-sidebar">
 
-    <!-- Conteúdo dinâmico -->
-    <VBox fx:id="contentBox"
-          spacing="15"
-          alignment="CENTER"
-          maxWidth="500"
-          styleClass="info-card"/>
+            <Label text="NAVEGAÇÃO"
+                   styleClass="sidebar-section-label"/>
 
-</VBox>
+            <VBox fx:id="navigationContainer"
+                  spacing="7"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Label text="Plataforma Corporativa"
+                   styleClass="sidebar-footer"/>
+        </VBox>
+    </left>
+
+    <center>
+        <ScrollPane fitToWidth="true"
+                    hbarPolicy="NEVER"
+                    styleClass="workspace-scroll">
+
+            <VBox fx:id="contentContainer"
+                  spacing="22"
+                  styleClass="workspace-content"/>
+        </ScrollPane>
+    </center>
+
+</BorderPane>
