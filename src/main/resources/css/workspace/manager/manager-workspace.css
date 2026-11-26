@@ -1,0 +1,136 @@
+.manager-root {
+    -fx-background-color: #0b1220;
+    -fx-font-family: "Segoe UI";
+}
+
+/* Sidebar */
+
+.manager-sidebar {
+    -fx-background-color: #111c2e;
+    -fx-pref-width: 220px;
+    -fx-min-width: 220px;
+    -fx-max-width: 220px;
+
+    -fx-padding: 28px 18px 20px 18px;
+
+    -fx-border-color: transparent #25354b transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+}
+
+.sidebar-section-title {
+    -fx-text-fill: #6f8ba9;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+
+    -fx-padding: 0 0 14px 8px;
+}
+
+.manager-nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #c1cede;
+
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+
+    -fx-alignment: CENTER_LEFT;
+    -fx-pref-height: 44px;
+    -fx-max-width: infinity;
+
+    -fx-padding: 0 14px;
+    -fx-background-radius: 8px;
+
+    -fx-cursor: hand;
+}
+
+.manager-nav-button:hover {
+    -fx-background-color: #1d2c42;
+    -fx-text-fill: white;
+}
+
+.manager-nav-button:focused {
+    -fx-background-color: #17334c;
+    -fx-text-fill: #45d6f5;
+
+    -fx-border-color: #20bfe7;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+}
+
+.sidebar-footer {
+    -fx-text-fill: #61758d;
+    -fx-font-size: 11px;
+
+    -fx-padding: 12px 8px 0 8px;
+}
+
+/* Main area */
+
+.manager-main {
+    -fx-background-color: #0b1220;
+    -fx-padding: 32px 36px;
+}
+
+.manager-page-title {
+    -fx-text-fill: #f1f5fb;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.manager-page-description {
+    -fx-text-fill: #93a7bd;
+    -fx-font-size: 13px;
+}
+
+/* Content area */
+
+.manager-content {
+    -fx-background-color: transparent;
+}
+
+/* Page content */
+
+.page-container {
+    -fx-background-color: #111c2e;
+
+    -fx-border-color: #26364b;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+
+    -fx-background-radius: 12px;
+
+    -fx-padding: 28px;
+}
+
+.page-title {
+    -fx-text-fill: #f1f5fb;
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+
+.page-subtitle {
+    -fx-text-fill: #93a7bd;
+    -fx-font-size: 13px;
+}
+
+.welcome-card {
+    -fx-background-color: #14263b;
+
+    -fx-border-color: #24415d;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+
+    -fx-background-radius: 12px;
+
+    -fx-padding: 28px;
+}
+
+.welcome-title {
+    -fx-text-fill: #f1f5fb;
+    -fx-font-size: 23px;
+    -fx-font-weight: bold;
+}
+
+.welcome-description {
+    -fx-text-fill: #a8bbce;
+    -fx-font-size: 14px;
+}

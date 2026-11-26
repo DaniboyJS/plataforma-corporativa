@@ -1,4 +1,3 @@
-
 package br.com.plataforma.database;
 
 import java.io.File;
@@ -33,10 +32,14 @@ public class Database {
     }
 
     private static void createParentDirectory(String path) {
+
         File databaseFile = new File(path);
-        File directory = databaseFile.getAbsoluteFile().getParentFile();
+
+        File directory =
+                databaseFile.getAbsoluteFile().getParentFile();
 
         if (directory != null && !directory.exists()) {
+
             if (!directory.mkdirs()) {
                 throw new RuntimeException(
                         "Não foi possível criar o diretório do banco."
@@ -66,7 +69,8 @@ public class Database {
     public static Connection getAdministrativeConnection()
             throws SQLException {
 
-        File databaseFile = new File(getAdministrativeDatabasePath());
+        File databaseFile =
+                new File(getAdministrativeDatabasePath());
 
         if (!databaseFile.exists()) {
             throw new SQLException(
@@ -76,9 +80,12 @@ public class Database {
         }
 
         String databaseUri = databaseFile.toURI().toString();
-        String databaseUrl = "jdbc:sqlite:" + databaseUri + "?mode=ro";
 
-        Connection connection = DriverManager.getConnection(databaseUrl);
+        String databaseUrl =
+                "jdbc:sqlite:" + databaseUri + "?mode=ro";
+
+        Connection connection =
+                DriverManager.getConnection(databaseUrl);
 
         try (Statement statement = connection.createStatement()) {
             statement.execute("PRAGMA query_only = ON");
@@ -93,7 +100,8 @@ public class Database {
     // Inicializa exclusivamente o banco da aplicação.
     public static void initialize() {
 
-        String applicationPath = getApplicationDatabasePath();
+        String applicationPath =
+                getApplicationDatabasePath();
 
         createParentDirectory(applicationPath);
 
@@ -112,9 +120,124 @@ public class Database {
                     employee_id INTEGER NOT NULL UNIQUE,
                     password_hash TEXT NOT NULL,
                     role TEXT NOT NULL
-                        CHECK (role IN ('FUNCIONARIO', 'GESTOR', 'DIRETOR')),
+                        CHECK (role IN (
+                            'FUNCIONARIO',
+                            'GESTOR',
+                            'DIRETOR'
+                        )),
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+                """;
+
+        String teamsTable = """
+                CREATE TABLE IF NOT EXISTS teams (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL UNIQUE,
+                    description TEXT,
+                    manager_employee_id INTEGER NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                """;
+
+        String teamMembersTable = """
+                CREATE TABLE IF NOT EXISTS team_members (
+                    team_id INTEGER NOT NULL,
+                    employee_id INTEGER NOT NULL,
+                    joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                    PRIMARY KEY (team_id, employee_id),
+
+                    FOREIGN KEY (team_id)
+                        REFERENCES teams(id)
+                        ON DELETE CASCADE
+                );
+                """;
+
+        String worksTable = """
+                CREATE TABLE IF NOT EXISTS works (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    description TEXT,
+                    team_id INTEGER NOT NULL,
+                    created_by_employee_id INTEGER NOT NULL,
+
+                    status TEXT NOT NULL DEFAULT 'PLANEJADO'
+                        CHECK (status IN (
+                            'PLANEJADO',
+                            'EM_ANDAMENTO',
+                            'CONCLUIDO',
+                            'CANCELADO'
+                        )),
+
+                    start_date TEXT,
+                    deadline TEXT,
+
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                    FOREIGN KEY (team_id)
+                        REFERENCES teams(id)
+                );
+                """;
+
+        String activitiesTable = """
+                CREATE TABLE IF NOT EXISTS activities (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    work_id INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    description TEXT,
+
+                    status TEXT NOT NULL DEFAULT 'PENDENTE'
+                        CHECK (status IN (
+                            'PENDENTE',
+                            'EM_ANDAMENTO',
+                            'CONCLUIDA',
+                            'CANCELADA'
+                        )),
+
+                    deadline TEXT,
+
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                    FOREIGN KEY (work_id)
+                        REFERENCES works(id)
+                        ON DELETE CASCADE
+                );
+                """;
+
+        String activityAssignmentsTable = """
+                CREATE TABLE IF NOT EXISTS activity_assignments (
+                    activity_id INTEGER NOT NULL,
+                    employee_id INTEGER NOT NULL,
+                    assigned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                    PRIMARY KEY (activity_id, employee_id),
+
+                    FOREIGN KEY (activity_id)
+                        REFERENCES activities(id)
+                        ON DELETE CASCADE
+                );
+                """;
+
+        String indexes = """
+                CREATE INDEX IF NOT EXISTS idx_team_members_employee
+                    ON team_members(employee_id);
+
+                CREATE INDEX IF NOT EXISTS idx_works_team
+                    ON works(team_id);
+
+                CREATE INDEX IF NOT EXISTS idx_works_status
+                    ON works(status);
+
+                CREATE INDEX IF NOT EXISTS idx_activities_work
+                    ON activities(work_id);
+
+                CREATE INDEX IF NOT EXISTS idx_activities_status
+                    ON activities(status);
+
+                CREATE INDEX IF NOT EXISTS idx_assignments_employee
+                    ON activity_assignments(employee_id);
                 """;
 
         try (Connection connection = getConnection();
@@ -122,9 +245,23 @@ public class Database {
 
             statement.execute(usersTable);
 
+            statement.execute(teamsTable);
+
+            statement.execute(teamMembersTable);
+
+            statement.execute(worksTable);
+
+            statement.execute(activitiesTable);
+
+            statement.execute(activityAssignmentsTable);
+
+            statement.execute(indexes);
+
         } catch (SQLException e) {
+
             throw new RuntimeException(
-                    "Erro ao inicializar o banco da aplicação.", e
+                    "Erro ao inicializar o banco da aplicação.",
+                    e
             );
         }
     }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Label?>
+
+<BorderPane
+    xmlns="http://javafx.com/javafx/17"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="br.com.plataforma.workspace.manager.controller.ManagerWorkspaceController"
+    styleClass="manager-root">
+
+    <center>
+        <VBox fx:id="contentContainer"
+              spacing="20"
+              styleClass="manager-main">
+
+            <VBox spacing="6">
+                <Label text="Área do Gestor"
+                       styleClass="manager-page-title"/>
+
+                <Label text="Gerenciamento de funcionários, equipes e trabalhos."
+                       styleClass="manager-page-description"/>
+            </VBox>
+
+            <BorderPane fx:id="pageContainer"
+                        styleClass="manager-content"/>
+
+        </VBox>
+    </center>
+
+</BorderPane>

@@ -1,9 +1,11 @@
-
 package br.com.plataforma.workspace.controller;
 
+import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.employee.model.Role;
+import br.com.plataforma.login.controller.LoginController;
 import br.com.plataforma.login.model.User;
 import br.com.plataforma.session.Session;
+import br.com.plataforma.workspace.manager.controller.ManagerWorkspaceController;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -14,9 +16,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -27,13 +27,23 @@ import java.util.List;
 
 public class WorkspaceController {
 
-    @FXML private BorderPane workspaceRoot;
-    @FXML private VBox navigationContainer;
-    @FXML private VBox contentContainer;
+    @FXML
+    private BorderPane workspaceRoot;
 
-    @FXML private Label userNameLabel;
-    @FXML private Label roleLabel;
-    @FXML private Label sessionLabel;
+    @FXML
+    private VBox navigationContainer;
+
+    @FXML
+    private VBox contentContainer;
+
+    @FXML
+    private Label userNameLabel;
+
+    @FXML
+    private Label roleLabel;
+
+    @FXML
+    private Label sessionLabel;
 
     private User currentUser;
     private Role currentRole;
@@ -41,11 +51,39 @@ public class WorkspaceController {
     private Instant sessionStart;
     private Timeline sessionTimeline;
 
+    private ServiceContainer serviceContainer;
+
+    private ManagerWorkspaceController managerWorkspaceController;
+
+    private String currentPage;
+
+    // =========================================================
+    // INJEÇÃO DE DEPENDÊNCIAS
+    // =========================================================
+
+    public void setServiceContainer(
+            ServiceContainer serviceContainer
+    ) {
+
+        if (serviceContainer == null) {
+            throw new IllegalArgumentException(
+                    "ServiceContainer não pode ser nulo."
+            );
+        }
+
+        this.serviceContainer = serviceContainer;
+    }
+
+    // =========================================================
+    // USUÁRIO E SESSÃO
+    // =========================================================
+
     public void setUser(User user) {
 
         User sessionUser = Session.getCurrentUser();
 
-        if (sessionUser == null || user == null
+        if (sessionUser == null
+                || user == null
                 || sessionUser.getId() != user.getId()
                 || sessionUser.getEmployee() == null
                 || sessionUser.getRole() == null) {
@@ -62,10 +100,21 @@ public class WorkspaceController {
                 currentUser.getEmployee().getName()
         );
 
-        roleLabel.setText(getRoleName(currentRole));
+        roleLabel.setText(
+                getRoleName(currentRole)
+        );
 
         buildNavigation();
-        showPage("Dashboard");
+
+        if (currentRole == Role.GESTOR) {
+
+            loadManagerWorkspace();
+
+        } else {
+
+            showPage("Dashboard");
+        }
+
         startSessionTimer();
     }
 
@@ -77,6 +126,10 @@ public class WorkspaceController {
             case DIRETOR -> "Diretor";
         };
     }
+
+    // =========================================================
+    // NAVEGAÇÃO
+    // =========================================================
 
     private List<String> getAllowedPages() {
 
@@ -90,13 +143,9 @@ public class WorkspaceController {
             );
 
             case GESTOR -> List.of(
-                    "Dashboard",
-                    "Meus trabalhos",
-                    "Requisições",
-                    "Meu grupo",
                     "Funcionários",
-                    "Gestão de trabalhos",
-                    "Equipe"
+                    "Equipes",
+                    "Trabalhos"
             );
 
             case DIRETOR -> List.of(
@@ -111,20 +160,149 @@ public class WorkspaceController {
 
     private void buildNavigation() {
 
+        navigationContainer.setVisible(true);
+        navigationContainer.setManaged(true);
+
         navigationContainer.getChildren().clear();
 
         for (String page : getAllowedPages()) {
 
             Button button = new Button(page);
 
-            button.getStyleClass().add("navigation-button");
-            button.setMaxWidth(Double.MAX_VALUE);
+            button.getStyleClass().add(
+                    "navigation-button"
+            );
 
-            button.setOnAction(event -> showPage(page));
+            button.setMaxWidth(
+                    Double.MAX_VALUE
+            );
 
-            navigationContainer.getChildren().add(button);
+            button.setOnAction(
+                    event -> navigateTo(page)
+            );
+
+            navigationContainer.getChildren().add(
+                    button
+            );
         }
     }
+
+    private void navigateTo(String page) {
+
+        if (!getAllowedPages().contains(page)) {
+            return;
+        }
+
+        currentPage = page;
+
+        updateNavigationSelection();
+
+        if (currentRole == Role.GESTOR) {
+
+            if (managerWorkspaceController == null) {
+                return;
+            }
+
+            switch (page) {
+
+                case "Funcionários" ->
+                        managerWorkspaceController.showEmployees();
+
+                case "Equipes" ->
+                        managerWorkspaceController.showTeams();
+
+                case "Trabalhos" ->
+                        managerWorkspaceController.showWorks();
+
+                default -> {
+                    return;
+                }
+            }
+
+        } else {
+
+            showPage(page);
+        }
+    }
+
+    private void updateNavigationSelection() {
+
+        for (var node : navigationContainer.getChildren()) {
+
+            if (!(node instanceof Button button)) {
+                continue;
+            }
+
+            button.getStyleClass().remove(
+                    "navigation-button-active"
+            );
+
+            if (button.getText().equals(currentPage)) {
+
+                button.getStyleClass().add(
+                        "navigation-button-active"
+                );
+            }
+        }
+    }
+
+    // =========================================================
+    // WORKSPACE DO GESTOR
+    // =========================================================
+
+    private void loadManagerWorkspace() {
+
+        contentContainer.getChildren().clear();
+
+        try {
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource(
+                            "/fxml/workspace/manager/manager-workspace.fxml"
+                    )
+            );
+
+            Parent managerRoot = loader.load();
+
+            managerWorkspaceController =
+                    loader.getController();
+
+            managerWorkspaceController.setServiceContainer(
+                    serviceContainer
+            );
+
+            managerWorkspaceController.setUser(
+                    currentUser
+            );
+
+            contentContainer.getChildren().add(
+                    managerRoot
+            );
+
+            VBox.setVgrow(
+                    managerRoot,
+                    Priority.ALWAYS
+            );
+
+            currentPage = null;
+
+            updateNavigationSelection();
+
+        } catch (IOException e) {
+
+            e.printStackTrace();
+
+            managerWorkspaceController = null;
+
+            showErrorPage(
+                    "Não foi possível carregar o workspace do gestor."
+            );
+        }
+    }
+
+    // =========================================================
+    // PÁGINAS DOS DEMAIS PERFIS
+    // =========================================================
 
     private void showPage(String page) {
 
@@ -133,118 +311,98 @@ public class WorkspaceController {
             return;
         }
 
+        currentPage = page;
+
+        updateNavigationSelection();
+
         contentContainer.getChildren().clear();
 
         if ("Dashboard".equals(page)) {
+
             buildDashboard();
+
             return;
         }
 
         Label title = new Label(page);
-        title.getStyleClass().add("page-title");
+
+        title.getStyleClass().add(
+                "page-title"
+        );
 
         Label description = new Label(
                 "A área de " + page.toLowerCase()
                         + " será implementada nesta etapa do projeto."
         );
 
-        description.getStyleClass().add("page-subtitle");
+        description.getStyleClass().add(
+                "page-subtitle"
+        );
+
         description.setWrapText(true);
 
-        VBox pageContent = new VBox(12, title, description);
-        pageContent.getStyleClass().add("page-section");
+        VBox pageContent = new VBox(
+                12,
+                title,
+                description
+        );
 
-        contentContainer.getChildren().add(pageContent);
+        pageContent.getStyleClass().add(
+                "page-section"
+        );
+
+        pageContent.setPadding(
+                new javafx.geometry.Insets(25)
+        );
+
+        contentContainer.getChildren().add(
+                pageContent
+        );
     }
+
+    // =========================================================
+    // PÁGINA INICIAL
+    // =========================================================
 
     private void buildDashboard() {
 
         Label greeting = new Label(
-                "Olá, " + currentUser.getEmployee().getName() + "!"
+                "Olá, "
+                        + currentUser.getEmployee().getName()
+                        + "!"
         );
 
-        greeting.getStyleClass().add("page-title");
+        greeting.getStyleClass().add(
+                "page-title"
+        );
 
         Label subtitle = new Label(
                 getDashboardDescription()
         );
 
-        subtitle.getStyleClass().add("page-subtitle");
-
-        VBox heading = new VBox(6, greeting, subtitle);
-
-        HBox metrics = new HBox(15);
-        metrics.getStyleClass().add("metrics-container");
-
-        switch (currentRole) {
-
-            case FUNCIONARIO -> metrics.getChildren().addAll(
-                    createMetricCard(
-                            "TRABALHOS ATIVOS",
-                            "03",
-                            "Atividades em andamento"
-                    ),
-                    createMetricCard(
-                            "CONCLUÍDOS",
-                            "12",
-                            "Trabalhos finalizados"
-                    ),
-                    createMetricCard(
-                            "REQUISIÇÕES",
-                            "02",
-                            "Aguardando resposta"
-                    )
-            );
-
-            case GESTOR -> metrics.getChildren().addAll(
-                    createMetricCard(
-                            "FUNCIONÁRIOS",
-                            "08",
-                            "Sob sua responsabilidade"
-                    ),
-                    createMetricCard(
-                            "TRABALHOS ATIVOS",
-                            "14",
-                            "Em andamento na equipe"
-                    ),
-                    createMetricCard(
-                            "PENDÊNCIAS",
-                            "05",
-                            "Precisam de acompanhamento"
-                    )
-            );
-
-            case DIRETOR -> metrics.getChildren().addAll(
-                    createMetricCard(
-                            "GESTORES",
-                            "04",
-                            "Gestores cadastrados"
-                    ),
-                    createMetricCard(
-                            "TRABALHOS",
-                            "28",
-                            "Em acompanhamento"
-                    ),
-                    createMetricCard(
-                            "RELATÓRIOS",
-                            "09",
-                            "Disponíveis para consulta"
-                    )
-            );
-        }
-
-        VBox activities = buildRecentActivities();
-
-        VBox dashboard = new VBox(
-                22,
-                heading,
-                metrics,
-                activities
+        subtitle.getStyleClass().add(
+                "page-subtitle"
         );
 
-        dashboard.getStyleClass().add("dashboard-container");
+        subtitle.setWrapText(true);
 
-        contentContainer.getChildren().add(dashboard);
+        VBox dashboard = new VBox(
+                10,
+                greeting,
+                subtitle
+        );
+
+        dashboard.getStyleClass().add(
+                "dashboard-container"
+        );
+
+        dashboard.setPadding(
+                new javafx.geometry.Insets(25)
+        );
+
+        contentContainer.getChildren().add(
+                dashboard
+        );
     }
 
     private String getDashboardDescription() {
@@ -252,116 +410,59 @@ public class WorkspaceController {
         return switch (currentRole) {
 
             case FUNCIONARIO ->
-                    "Acompanhe seus trabalhos, requisições e atividades.";
+                    "Acompanhe seus trabalhos, requisições "
+                            + "e atividades.";
 
             case GESTOR ->
-                    "Acompanhe sua equipe e o andamento dos trabalhos.";
+                    "Gerencie funcionários, equipes e trabalhos.";
 
             case DIRETOR ->
-                    "Acompanhe os indicadores e resultados da organização.";
+                    "Bem-vindo à Plataforma Corporativa.";
         };
     }
 
-    private VBox createMetricCard(
-            String title,
-            String value,
-            String description
-    ) {
+    // =========================================================
+    // TELA DE ERRO
+    // =========================================================
 
-        Label titleLabel = new Label(title);
-        titleLabel.getStyleClass().add("metric-title");
+    private void showErrorPage(String message) {
 
-        Label valueLabel = new Label(value);
-        valueLabel.getStyleClass().add("metric-value");
-
-        Label descriptionLabel = new Label(description);
-        descriptionLabel.getStyleClass().add("metric-description");
-        descriptionLabel.setWrapText(true);
-
-        VBox card = new VBox(
-                12,
-                titleLabel,
-                valueLabel,
-                descriptionLabel
-        );
-
-        card.getStyleClass().add("metric-card");
-
-        HBox.setHgrow(card, Priority.ALWAYS);
-        card.setMaxWidth(Double.MAX_VALUE);
-
-        return card;
-    }
-
-    private VBox buildRecentActivities() {
+        contentContainer.getChildren().clear();
 
         Label title = new Label(
-                currentRole == Role.DIRETOR
-                        ? "Visão geral dos trabalhos"
-                        : "Atividades recentes"
+                "Erro ao carregar a área de trabalho"
         );
 
-        title.getStyleClass().add("section-title");
-
-        VBox activityList = new VBox(0);
-        activityList.getStyleClass().add("activity-list");
-
-        activityList.getChildren().addAll(
-                createActivityRow(
-                        "Atualização do projeto",
-                        "Atividade atualizada recentemente",
-                        "Em andamento"
-                ),
-                createActivityRow(
-                        "Revisão de documentação",
-                        "Documentação revisada",
-                        "Concluído"
-                ),
-                createActivityRow(
-                        "Planejamento semanal",
-                        "Atividade aguardando atualização",
-                        "Pendente"
-                )
+        title.getStyleClass().add(
+                "page-title"
         );
 
-        VBox section = new VBox(15, title, activityList);
-        section.getStyleClass().add("activity-section");
+        Label description = new Label(message);
 
-        return section;
-    }
+        description.getStyleClass().add(
+                "page-subtitle"
+        );
 
-    private HBox createActivityRow(
-            String title,
-            String description,
-            String status
-    ) {
+        description.setWrapText(true);
 
-        Label titleLabel = new Label(title);
-        titleLabel.getStyleClass().add("activity-title");
-
-        Label descriptionLabel = new Label(description);
-        descriptionLabel.getStyleClass().add("activity-description");
-
-        VBox information = new VBox(5, titleLabel, descriptionLabel);
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        Label statusLabel = new Label(status);
-        statusLabel.getStyleClass().add("activity-status");
-
-        HBox row = new HBox(
+        VBox errorContent = new VBox(
                 12,
-                information,
-                spacer,
-                statusLabel
+                title,
+                description
         );
 
-        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        row.getStyleClass().add("activity-row");
+        errorContent.setPadding(
+                new javafx.geometry.Insets(25)
+        );
 
-        return row;
+        contentContainer.getChildren().add(
+                errorContent
+        );
     }
+
+    // =========================================================
+    // TIMER DA SESSÃO
+    // =========================================================
 
     private void startSessionTimer() {
 
@@ -380,7 +481,10 @@ public class WorkspaceController {
                 )
         );
 
-        sessionTimeline.setCycleCount(Timeline.INDEFINITE);
+        sessionTimeline.setCycleCount(
+                Timeline.INDEFINITE
+        );
+
         sessionTimeline.play();
     }
 
@@ -390,11 +494,14 @@ public class WorkspaceController {
             return;
         }
 
-        long elapsed = Instant.now().getEpochSecond()
-                - sessionStart.getEpochSecond();
+        long elapsed =
+                Instant.now().getEpochSecond()
+                        - sessionStart.getEpochSecond();
 
         long hours = elapsed / 3600;
+
         long minutes = (elapsed % 3600) / 60;
+
         long seconds = elapsed % 60;
 
         sessionLabel.setText(
@@ -407,14 +514,27 @@ public class WorkspaceController {
         );
     }
 
+    // =========================================================
+    // LOGOUT
+    // =========================================================
+
     @FXML
     private void handleLogout() throws IOException {
 
         FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/fxml/login/login.fxml")
+                getClass().getResource(
+                        "/fxml/login/login.fxml"
+                )
         );
 
         Parent loginRoot = loader.load();
+
+        LoginController loginController =
+                loader.getController();
+
+        loginController.setServiceContainer(
+                serviceContainer
+        );
 
         if (sessionTimeline != null) {
             sessionTimeline.stop();
@@ -424,13 +544,24 @@ public class WorkspaceController {
 
         currentUser = null;
         currentRole = null;
+        currentPage = null;
+        managerWorkspaceController = null;
         sessionStart = null;
 
-        Stage stage = (Stage) workspaceRoot.getScene().getWindow();
+        Stage stage = (Stage) workspaceRoot
+                .getScene()
+                .getWindow();
 
-        stage.setScene(new Scene(loginRoot));
-        stage.setTitle("Plataforma Corporativa - Login");
+        stage.setScene(
+                new Scene(loginRoot)
+        );
+
+        stage.setTitle(
+                "Plataforma Corporativa - Login"
+        );
+
         stage.centerOnScreen();
+
         stage.setMaximized(false);
     }
 }

@@ -1,5 +1,6 @@
 package br.com.plataforma.login.controller;
 
+import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.database.Database;
 import br.com.plataforma.employee.repository.EmployeeRepository;
 import br.com.plataforma.login.model.User;
@@ -46,6 +47,8 @@ public class LoginController {
 
     private AuthService authService;
 
+    private ServiceContainer serviceContainer;
+
     @FXML
     public void initialize() {
 
@@ -60,6 +63,20 @@ public class LoginController {
                 userRepository,
                 employeeRepository
         );
+    }
+
+    /**
+     * Recebe os serviços centralizados da aplicação.
+     */
+    public void setServiceContainer(ServiceContainer serviceContainer) {
+
+        if (serviceContainer == null) {
+            throw new IllegalArgumentException(
+                    "ServiceContainer não pode ser nulo."
+            );
+        }
+
+        this.serviceContainer = serviceContainer;
     }
 
     private FXMLLoader createLoader(String resourcePath)
@@ -83,16 +100,36 @@ public class LoginController {
         String password = passwordField.getText();
 
         if (email.isEmpty() || password.isEmpty()) {
-            messageLabel.setText("Preencha todos os campos.");
+
+            messageLabel.setText(
+                    "Preencha todos os campos."
+            );
+
+            return;
+        }
+
+        if (serviceContainer == null) {
+
+            messageLabel.setText(
+                    "Erro interno: serviços não inicializados."
+            );
+
             return;
         }
 
         try {
 
-            User user = authService.authenticate(email, password);
+            User user = authService.authenticate(
+                    email,
+                    password
+            );
 
             if (user == null) {
-                messageLabel.setText("E-mail ou senha incorretos.");
+
+                messageLabel.setText(
+                        "E-mail ou senha incorretos."
+                );
+
                 return;
             }
 
@@ -102,15 +139,30 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
+            WorkspaceController controller =
+                    loader.getController();
+
+            // Inicia a sessão
             Session.start(user);
 
-            WorkspaceController controller = loader.getController();
+            // Injeta os serviços no Workspace
+            controller.setServiceContainer(
+                    serviceContainer
+            );
+
+            // Configura o usuário autenticado
             controller.setUser(user);
 
-            Stage stage = (Stage) loginButton.getScene().getWindow();
+            Stage stage = (Stage) loginButton
+                    .getScene()
+                    .getWindow();
 
             stage.setScene(scene);
-            stage.setTitle("Plataforma Corporativa");
+
+            stage.setTitle(
+                    "Plataforma Corporativa"
+            );
+
             stage.setMaximized(true);
 
         } catch (IOException | RuntimeException e) {
@@ -136,9 +188,12 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
-            Stage stage = (Stage) requestAccessLink.getScene().getWindow();
+            Stage stage = (Stage) requestAccessLink
+                    .getScene()
+                    .getWindow();
 
             stage.setScene(scene);
+
             stage.setTitle(
                     "Primeiro Acesso - Plataforma Corporativa"
             );
@@ -164,9 +219,12 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
-            Stage stage = (Stage) recoverPasswordLink.getScene().getWindow();
+            Stage stage = (Stage) recoverPasswordLink
+                    .getScene()
+                    .getWindow();
 
             stage.setScene(scene);
+
             stage.setTitle(
                     "Recuperação de Senha - Plataforma Corporativa"
             );
@@ -192,9 +250,12 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
-            Stage stage = (Stage) reportErrorLink.getScene().getWindow();
+            Stage stage = (Stage) reportErrorLink
+                    .getScene()
+                    .getWindow();
 
             stage.setScene(scene);
+
             stage.setTitle(
                     "Relatar um erro - Plataforma Corporativa"
             );
