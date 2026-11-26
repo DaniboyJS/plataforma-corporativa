@@ -1,4 +1,3 @@
-
 package br.com.plataforma.database;
 
 import br.com.plataforma.login.service.PasswordHasher;

@@ -13,11 +13,15 @@ import br.com.plataforma.activity.service.ActivityService;
 
 public class ServiceContainer {
 
+    private final EmployeeService employeeService;
+
     private final TeamService teamService;
     private final WorkService workService;
     private final ActivityService activityService;
 
     public ServiceContainer(EmployeeService employeeService) {
+
+        this.employeeService = employeeService;
 
         TeamRepository teamRepository = new TeamRepository();
         WorkRepository workRepository = new WorkRepository();
@@ -41,6 +45,10 @@ public class ServiceContainer {
                 teamService,
                 employeeService
         );
+    }
+
+    public EmployeeService getEmployeeService() {
+        return employeeService;
     }
 
     public TeamService getTeamService() {

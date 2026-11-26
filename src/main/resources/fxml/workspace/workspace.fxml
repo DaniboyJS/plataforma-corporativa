@@ -1,79 +1,140 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
 
-<BorderPane fx:id="workspaceRoot"
-            xmlns="http://javafx.com/javafx/25"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="br.com.plataforma.workspace.controller.WorkspaceController"
-            prefWidth="1200"
-            prefHeight="760"
-            styleClass="workspace-container"
-            stylesheets="@../../css/workspace/workspace.css">
+<BorderPane
+        fx:id="workspaceRoot"
+        xmlns="http://javafx.com/javafx/25"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="br.com.plataforma.workspace.controller.WorkspaceController"
+        prefWidth="1200"
+        prefHeight="760"
+        styleClass="workspace-container"
+        stylesheets="@../../css/workspace/workspace.css">
 
+    <!-- HEADER -->
     <top>
         <HBox alignment="CENTER_LEFT"
-              spacing="18"
-              styleClass="topbar">
+              spacing="20"
+              styleClass="workspace-header">
 
-            <VBox spacing="3">
+            <!-- Identidade -->
+            <VBox spacing="4"
+                  styleClass="header-brand">
+
                 <Label text="PLATAFORMA CORPORATIVA"
-                       styleClass="sidebar-title"/>
+                       styleClass="brand-title"/>
+
                 <Label text="GESTÃO E ORGANIZAÇÃO"
-                       styleClass="sidebar-subtitle"/>
+                       styleClass="brand-subtitle"/>
+
             </VBox>
 
             <Region HBox.hgrow="ALWAYS"/>
 
-            <VBox alignment="CENTER_RIGHT" spacing="3">
+            <!-- Informações do usuário -->
+            <VBox alignment="CENTER_RIGHT"
+                  spacing="4"
+                  styleClass="header-user">
+
                 <Label fx:id="userNameLabel"
                        text="Usuário"
                        styleClass="user-name"/>
+
                 <Label fx:id="roleLabel"
                        text="Cargo"
                        styleClass="user-role"/>
+
             </VBox>
 
-            <Separator orientation="VERTICAL"/>
+            <Separator orientation="VERTICAL"
+                       styleClass="header-separator"/>
 
-            <Label fx:id="sessionLabel"
-                   text="Sessão: 00:00:00"
-                   styleClass="session-label"/>
+            <!-- Tempo de sessão -->
+            <VBox alignment="CENTER"
+                  styleClass="session-container">
 
+                <Label text="TEMPO DE SESSÃO"
+                       styleClass="session-caption"/>
+
+                <Label fx:id="sessionLabel"
+                       text="00:00:00"
+                       styleClass="session-label"/>
+
+            </VBox>
+
+            <!-- Logout -->
             <Button text="Sair"
                     onAction="#handleLogout"
                     styleClass="logout-button"/>
+
         </HBox>
     </top>
 
+    <!-- SIDEBAR -->
     <left>
         <VBox fx:id="sidebarContainer"
-              spacing="12"
-              prefWidth="225"
+              spacing="16"
               styleClass="workspace-sidebar">
 
-            <Label text="NAVEGAÇÃO"
-                   styleClass="sidebar-section-label"/>
+            <!-- Cabeçalho da navegação -->
+            <VBox spacing="6"
+                  styleClass="sidebar-header">
 
+                <Label text="MENU"
+                       styleClass="sidebar-section-label"/>
+
+                <Label text="Navegação"
+                       styleClass="sidebar-heading"/>
+
+            </VBox>
+
+            <!-- Botões dinâmicos -->
             <VBox fx:id="navigationContainer"
-                  spacing="7"/>
+                  spacing="6"
+                  styleClass="navigation-list"/>
 
             <Region VBox.vgrow="ALWAYS"/>
 
-            <Label text="Plataforma Corporativa"
-                   styleClass="sidebar-footer"/>
+            <!-- Rodapé -->
+            <VBox spacing="5"
+                  styleClass="sidebar-footer-container">
+
+                <Label text="PLATAFORMA"
+                       styleClass="sidebar-footer-title"/>
+
+                <Label text="Sistema corporativo"
+                       styleClass="sidebar-footer"/>
+
+            </VBox>
+
         </VBox>
     </left>
 
+    <!-- CONTEÚDO -->
     <center>
         <ScrollPane fitToWidth="true"
+                    fitToHeight="true"
                     hbarPolicy="NEVER"
+                    vbarPolicy="AS_NEEDED"
                     styleClass="workspace-scroll">
 
             <VBox fx:id="contentContainer"
                   spacing="22"
-                  styleClass="workspace-content"/>
+                  fillWidth="true"
+                  styleClass="workspace-content">
+
+                <!-- Conteúdo das páginas será inserido pelo controller -->
+
+            </VBox>
+
         </ScrollPane>
     </center>
 
