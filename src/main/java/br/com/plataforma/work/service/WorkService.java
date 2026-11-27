@@ -151,6 +151,13 @@ public class WorkService {
                 work.getTeamId()
         );
 
+        // Não permite antecipar o prazo final do trabalho para uma data
+        // anterior ao prazo de alguma atividade já cadastrada.
+        validateWorkDeadlineAgainstActivities(
+                work.getDeadline(),
+                activityRepository.findByWork(work.getId())
+        );
+
         work.setCreatedByEmployeeId(
                 existingWork.getCreatedByEmployeeId()
         );
@@ -349,6 +356,30 @@ public class WorkService {
                     "O gestor não possui permissão para gerenciar "
                             + "esta equipe."
             );
+        }
+    }
+
+    private void validateWorkDeadlineAgainstActivities(
+            LocalDate workDeadline,
+            List<Activity> activities
+    ) {
+
+        if (workDeadline == null) {
+            return;
+        }
+
+        for (Activity activity : activities) {
+            LocalDate activityDeadline = activity.getDeadline();
+
+            if (activityDeadline != null
+                    && activityDeadline.isAfter(workDeadline)) {
+                throw new IllegalArgumentException(
+                        "O novo prazo final do trabalho não pode ser anterior "
+                                + "ao prazo da atividade \""
+                                + activity.getTitle() + "\" ("
+                                + activityDeadline + ")."
+                );
+            }
         }
     }
 

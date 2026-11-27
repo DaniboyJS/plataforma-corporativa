@@ -48,6 +48,7 @@ public class ActivityService {
         validateEmployee(managerEmployeeId);
 
         Work work = workService.findWorkById(workId);
+        validateActivityDeadline(deadline, work);
 
         validateManagerOwnsWork(
                 managerEmployeeId,
@@ -135,6 +136,8 @@ public class ActivityService {
         Work work = workService.findWorkById(
                 existingActivity.getWorkId()
         );
+
+        validateActivityDeadline(activity.getDeadline(), work);
 
         validateManagerOwnsWork(
                 managerEmployeeId,
@@ -417,6 +420,27 @@ public class ActivityService {
             throw new IllegalArgumentException(
                     "O gestor não possui permissão para gerenciar "
                             + "este trabalho."
+            );
+        }
+    }
+
+    /**
+     * Garante que o prazo de uma atividade não ultrapasse o prazo final
+     * definido para o trabalho ao qual ela pertence.
+     */
+    private void validateActivityDeadline(
+            LocalDate activityDeadline,
+            Work work
+    ) {
+
+        if (activityDeadline != null
+                && work.getDeadline() != null
+                && activityDeadline.isAfter(work.getDeadline())) {
+
+            throw new IllegalArgumentException(
+                    "O prazo da atividade não pode ser posterior "
+                            + "ao prazo final do trabalho ("
+                            + work.getDeadline() + ")."
             );
         }
     }

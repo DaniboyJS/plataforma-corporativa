@@ -1,10 +1,13 @@
 package br.com.plataforma.workspace.manager.controller;
 
+import br.com.plataforma.activity.model.Activity;
+import br.com.plataforma.activity.model.ActivityAssignment;
 import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.employee.model.Employee;
 import br.com.plataforma.login.model.User;
 import br.com.plataforma.team.model.Team;
 import br.com.plataforma.team.model.TeamMember;
+import br.com.plataforma.work.model.Work;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -12,14 +15,20 @@ import javafx.collections.transformation.FilteredList;
 
 import javafx.fxml.FXML;
 
+import javafx.beans.property.ReadOnlyStringWrapper;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DateCell;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
@@ -36,7 +45,11 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -816,9 +829,1286 @@ public class ManagerWorkspaceController {
 
     public void showWorks() {
 
-        showPage(
-                "Trabalhos",
-                "Crie trabalhos, cadastre atividades e acompanhe seu andamento."
+        if (!validateServices()) {
+            return;
+        }
+
+        Label title = createTitle("Trabalhos");
+        Label subtitle = createSubtitle(
+                "Gerencie os trabalhos vinculados às equipes sob sua responsabilidade."
+        );
+
+        TextField searchField = new TextField();
+        searchField.setPromptText("Buscar por trabalho, equipe ou ID...");
+        searchField.getStyleClass().add("search-field");
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+
+        Label resultLabel = createSubtitle("0 trabalhos encontrados");
+
+        Button createWorkButton = new Button("+ Criar trabalho");
+        stylePrimaryPageButton(createWorkButton);
+
+        Button refreshButton = new Button("Atualizar");
+        refreshButton.getStyleClass().add("secondary-button");
+
+        HBox toolbar = new HBox(
+                12,
+                searchField,
+                resultLabel,
+                createWorkButton,
+                refreshButton
+        );
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+
+        TableView<Work> workTable = new TableView<>();
+        workTable.getStyleClass().add("employee-table");
+        workTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        workTable.setPlaceholder(new Label("Nenhum trabalho encontrado."));
+        // Mantém espaço suficiente para visualizar vários trabalhos de uma vez.
+        // O conteúdo da página poderá rolar caso a janela não tenha altura suficiente.
+        workTable.setPrefHeight(220);
+        workTable.setMinHeight(190);
+
+        Map<Integer, String> teamNames = new HashMap<>();
+        Map<Integer, Double> progressByWorkId = new HashMap<>();
+
+        TableColumn<Work, String> idColumn = new TableColumn<>("ID");
+        idColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper("#" + cell.getValue().getId())
+        );
+        idColumn.setMinWidth(65);
+        idColumn.setMaxWidth(85);
+
+        TableColumn<Work, String> titleColumn = new TableColumn<>("Trabalho");
+        titleColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(cell.getValue().getTitle())
+        );
+        titleColumn.setMinWidth(180);
+
+        TableColumn<Work, String> teamColumn = new TableColumn<>("Equipe");
+        teamColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(
+                        teamNames.getOrDefault(
+                                cell.getValue().getTeamId(),
+                                "Equipe #" + cell.getValue().getTeamId()
+                        )
+                )
+        );
+        teamColumn.setMinWidth(140);
+
+        TableColumn<Work, String> deadlineColumn = new TableColumn<>("Prazo");
+        deadlineColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(formatDate(cell.getValue().getDeadline()))
+        );
+        deadlineColumn.setMinWidth(105);
+
+        TableColumn<Work, String> statusColumn = new TableColumn<>("Status");
+        statusColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(formatWorkStatus(cell.getValue().getStatus()))
+        );
+        statusColumn.setMinWidth(125);
+
+        TableColumn<Work, String> progressColumn = new TableColumn<>("Progresso");
+        progressColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(
+                        String.format(
+                                Locale.forLanguageTag("pt-BR"),
+                                "%.0f%%",
+                                progressByWorkId.getOrDefault(cell.getValue().getId(), 0.0)
+                        )
+                )
+        );
+        progressColumn.setMinWidth(100);
+
+        workTable.getColumns().addAll(
+                idColumn,
+                titleColumn,
+                teamColumn,
+                deadlineColumn,
+                statusColumn,
+                progressColumn
+        );
+
+        ObservableList<Work> works = FXCollections.observableArrayList();
+        FilteredList<Work> filteredWorks = new FilteredList<>(works, work -> true);
+        workTable.setItems(filteredWorks);
+
+        ObservableList<Team> managedTeams = FXCollections.observableArrayList();
+
+        Label detailsTitle = createTitle("Selecione um trabalho");
+        Label detailsDescription = createSubtitle(
+                "As informações do trabalho selecionado serão exibidas aqui."
+        );
+        detailsDescription.setWrapText(true);
+        Label teamDetail = createSubtitle("Equipe: -");
+        Label startDateDetail = createSubtitle("Início: -");
+        Label deadlineDetail = createSubtitle("Prazo: -");
+
+        Label statusDetail = new Label("Status: -");
+        statusDetail.setStyle(
+                "-fx-text-fill: #67E8F9;"
+                        + "-fx-font-size: 12px;"
+                        + "-fx-font-weight: bold;"
+        );
+
+        Label progressTitle = new Label("Progresso geral");
+        progressTitle.getStyleClass().add("section-title");
+        ProgressBar progressBar = new ProgressBar(0);
+        progressBar.setMaxWidth(Double.MAX_VALUE);
+        progressBar.setPrefWidth(320);
+        Label progressValue = createSubtitle("0% concluído");
+
+        HBox progressRow = new HBox(12, progressBar, progressValue);
+        progressRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(progressBar, Priority.ALWAYS);
+
+        VBox detailsPanel = new VBox(
+                10,
+                detailsTitle,
+                detailsDescription,
+                teamDetail,
+                startDateDetail,
+                deadlineDetail,
+                statusDetail,
+                progressTitle,
+                progressRow
+        );
+        detailsPanel.getStyleClass().add("team-details");
+
+        // -----------------------------------------------------
+        // ACTIVITIES OF THE SELECTED WORK
+        // -----------------------------------------------------
+
+        Label activitiesTitle = new Label("Atividades do trabalho");
+        activitiesTitle.getStyleClass().add("section-title");
+
+        Label activitiesSubtitle = createSubtitle(
+                "Selecione um trabalho para consultar e gerenciar suas atividades."
+        );
+        activitiesSubtitle.setWrapText(true);
+
+        TableView<Activity> activityTable = new TableView<>();
+        activityTable.getStyleClass().add("employee-table");
+        activityTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        activityTable.setPrefHeight(205);
+        activityTable.setMinHeight(170);
+        activityTable.setPlaceholder(
+                new Label("Este trabalho ainda não possui atividades.")
+        );
+
+        TableColumn<Activity, String> activityIdColumn = new TableColumn<>("ID");
+        activityIdColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper("#" + cell.getValue().getId())
+        );
+        activityIdColumn.setMinWidth(55);
+        activityIdColumn.setMaxWidth(75);
+
+        TableColumn<Activity, String> activityTitleColumn = new TableColumn<>("Atividade");
+        activityTitleColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(cell.getValue().getTitle())
+        );
+        activityTitleColumn.setMinWidth(180);
+
+        TableColumn<Activity, String> activityDeadlineColumn = new TableColumn<>("Prazo");
+        activityDeadlineColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(formatDate(cell.getValue().getDeadline()))
+        );
+        activityDeadlineColumn.setMinWidth(105);
+
+        TableColumn<Activity, String> activityStatusColumn = new TableColumn<>("Status");
+        activityStatusColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(formatActivityStatus(cell.getValue().getStatus()))
+        );
+        activityStatusColumn.setMinWidth(115);
+
+        activityTable.getColumns().addAll(
+                activityIdColumn,
+                activityTitleColumn,
+                activityDeadlineColumn,
+                activityStatusColumn
+        );
+
+        ObservableList<Activity> activities = FXCollections.observableArrayList();
+        activityTable.setItems(activities);
+
+        Label activityDetails = createSubtitle(
+                "Selecione uma atividade para visualizar sua descrição."
+        );
+        activityDetails.setWrapText(true);
+
+        Button createActivityButton = new Button("+ Nova atividade");
+        stylePrimaryPageButton(createActivityButton);
+
+        Button editActivityButton = new Button("Editar atividade");
+        editActivityButton.getStyleClass().add("secondary-button");
+        editActivityButton.setDisable(true);
+
+        Button cancelActivityButton = new Button("Cancelar atividade");
+        cancelActivityButton.getStyleClass().add("secondary-button");
+        cancelActivityButton.setDisable(true);
+
+        HBox activityActions = new HBox(
+                10,
+                createActivityButton,
+                editActivityButton,
+                cancelActivityButton
+        );
+        activityActions.setAlignment(Pos.CENTER_LEFT);
+
+        VBox activitiesPanel = new VBox(
+                12,
+                activitiesTitle,
+                activitiesSubtitle,
+                activityTable,
+                activityDetails,
+                activityActions
+        );
+        activitiesPanel.getStyleClass().add("activity-section");
+
+        // -----------------------------------------------------
+        // EMPLOYEE ASSIGNMENTS FOR SELECTED ACTIVITY
+        // -----------------------------------------------------
+
+        Label assignmentsTitle = new Label("Funcionários responsáveis");
+        assignmentsTitle.getStyleClass().add("section-title");
+        Label assignmentsSubtitle = createSubtitle(
+                "Selecione uma atividade para consultar seus responsáveis."
+        );
+        assignmentsSubtitle.setWrapText(true);
+
+        TableView<Employee> assignmentTable = new TableView<>();
+        assignmentTable.getStyleClass().add("employee-table");
+        assignmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        assignmentTable.setPrefHeight(150);
+        assignmentTable.setMinHeight(110);
+        assignmentTable.setPlaceholder(
+                new Label("Nenhum funcionário atribuído a esta atividade.")
+        );
+
+        TableColumn<Employee, String> assignedIdColumn = new TableColumn<>("ID");
+        assignedIdColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper("#" + cell.getValue().getId())
+        );
+        assignedIdColumn.setMinWidth(60);
+        assignedIdColumn.setMaxWidth(85);
+
+        TableColumn<Employee, String> assignedNameColumn = new TableColumn<>("Funcionário");
+        assignedNameColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(cell.getValue().getName())
+        );
+        assignedNameColumn.setMinWidth(170);
+
+        TableColumn<Employee, String> assignedEmailColumn = new TableColumn<>("E-mail");
+        assignedEmailColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(cell.getValue().getEmail())
+        );
+        assignedEmailColumn.setMinWidth(190);
+
+        assignmentTable.getColumns().addAll(
+                assignedIdColumn, assignedNameColumn, assignedEmailColumn
+        );
+        ObservableList<Employee> assignedEmployees = FXCollections.observableArrayList();
+        assignmentTable.setItems(assignedEmployees);
+
+        Button assignEmployeeButton = new Button("+ Atribuir funcionário");
+        stylePrimaryPageButton(assignEmployeeButton);
+        assignEmployeeButton.setDisable(true);
+
+        Button removeAssignmentButton = new Button("Remover atribuição");
+        removeAssignmentButton.getStyleClass().add("secondary-button");
+        removeAssignmentButton.setDisable(true);
+
+        HBox assignmentActions = new HBox(10, assignEmployeeButton, removeAssignmentButton);
+        assignmentActions.setAlignment(Pos.CENTER_LEFT);
+
+        VBox assignmentsPanel = new VBox(
+                10,
+                assignmentsTitle,
+                assignmentsSubtitle,
+                assignmentTable,
+                assignmentActions
+        );
+        assignmentsPanel.getStyleClass().add("activity-section");
+
+        // -----------------------------------------------------
+        // THREE-COLUMN WORK MANAGEMENT LAYOUT
+        // Trabalho | Atividades | Funcionários responsáveis
+        // -----------------------------------------------------
+
+        HBox managementColumns = new HBox(
+                16,
+                detailsPanel,
+                activitiesPanel,
+                assignmentsPanel
+        );
+        managementColumns.setAlignment(Pos.TOP_LEFT);
+        managementColumns.setFillHeight(true);
+
+        // Os três painéis dividem igualmente a largura disponível.
+        for (VBox panel : List.of(
+                detailsPanel,
+                activitiesPanel,
+                assignmentsPanel
+        )) {
+            panel.setMinWidth(0);
+            panel.setPrefWidth(0);
+            panel.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(panel, Priority.ALWAYS);
+        }
+
+        // As tabelas ocupam o espaço vertical disponível dentro dos painéis.
+        VBox.setVgrow(activityTable, Priority.ALWAYS);
+        VBox.setVgrow(assignmentTable, Priority.ALWAYS);
+
+        // Reduz as larguras mínimas para acomodar as tabelas em colunas.
+        activityIdColumn.setMinWidth(48);
+        activityIdColumn.setMaxWidth(62);
+        activityTitleColumn.setMinWidth(115);
+        activityDeadlineColumn.setMinWidth(88);
+        activityStatusColumn.setMinWidth(92);
+
+        assignedIdColumn.setMinWidth(48);
+        assignedIdColumn.setMaxWidth(62);
+        assignedNameColumn.setMinWidth(105);
+        assignedEmailColumn.setMinWidth(135);
+
+        final Work[] selectedWork = {null};
+
+        Runnable clearActivityDetails = () -> {
+            activityDetails.setText(
+                    "Selecione uma atividade para visualizar sua descrição."
+            );
+            editActivityButton.setDisable(true);
+            cancelActivityButton.setDisable(true);
+            assignEmployeeButton.setDisable(true);
+            removeAssignmentButton.setDisable(true);
+            assignedEmployees.clear();
+            assignmentsSubtitle.setText(
+                    "Selecione uma atividade para consultar seus responsáveis."
+            );
+        };
+
+        Runnable loadActivities = () -> {
+            Work work = selectedWork[0];
+            activities.clear();
+            activityTable.getSelectionModel().clearSelection();
+
+            if (work == null) {
+                activitiesSubtitle.setText(
+                        "Selecione um trabalho para consultar e gerenciar suas atividades."
+                );
+                clearActivityDetails.run();
+                return;
+            }
+
+            try {
+                List<Activity> workActivities = serviceContainer
+                        .getActivityService()
+                        .findActivitiesByWork(work.getId());
+
+                activities.setAll(workActivities);
+                activitiesSubtitle.setText(
+                        workActivities.size() == 1
+                                ? "1 atividade cadastrada neste trabalho."
+                                : workActivities.size() + " atividades cadastradas neste trabalho."
+                );
+                clearActivityDetails.run();
+
+            } catch (Exception e) {
+                showError("Erro ao carregar atividades", e.getMessage());
+            }
+        };
+
+        Runnable loadAssignments = () -> {
+            Activity activity = activityTable.getSelectionModel().getSelectedItem();
+            assignedEmployees.clear();
+            assignmentTable.getSelectionModel().clearSelection();
+            if (activity == null || selectedWork[0] == null) {
+                assignEmployeeButton.setDisable(true);
+                removeAssignmentButton.setDisable(true);
+                assignmentsSubtitle.setText(
+                        "Selecione uma atividade para consultar seus responsáveis."
+                );
+                return;
+            }
+
+            try {
+                List<ActivityAssignment> assignments = serviceContainer
+                        .getActivityService()
+                        .findAssignments(activity.getId(), user.getEmployee().getId());
+
+                for (ActivityAssignment assignment : assignments) {
+                    Employee employee = serviceContainer
+                            .getEmployeeService()
+                            .findEmployeeById(assignment.getEmployeeId());
+                    assignedEmployees.add(employee);
+                }
+
+                assignmentsSubtitle.setText(assignedEmployees.size() == 1
+                        ? "1 funcionário atribuído a esta atividade."
+                        : assignedEmployees.size() + " funcionários atribuídos a esta atividade.");
+                assignEmployeeButton.setDisable(
+                        activity.getStatus() == Activity.Status.CANCELADA
+                );
+            } catch (Exception e) {
+                showError("Erro ao carregar atribuições", e.getMessage());
+            }
+        };
+
+        assignmentTable.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, oldEmployee, selectedEmployee) ->
+                        removeAssignmentButton.setDisable(selectedEmployee == null)
+                );
+
+        activityTable.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, oldActivity, selectedActivity) -> {
+                    if (selectedActivity == null) {
+                        clearActivityDetails.run();
+                        return;
+                    }
+
+                    String description = selectedActivity.getDescription();
+                    activityDetails.setText(
+                            (description == null || description.isBlank())
+                                    ? "Esta atividade não possui descrição."
+                                    : description
+                    );
+
+                    editActivityButton.setDisable(false);
+                    cancelActivityButton.setDisable(
+                            selectedActivity.getStatus() == Activity.Status.CONCLUIDA
+                                    || selectedActivity.getStatus() == Activity.Status.CANCELADA
+                    );
+                    loadAssignments.run();
+                });
+
+        Runnable clearWorkDetails = () -> {
+            selectedWork[0] = null;
+            detailsTitle.setText("Selecione um trabalho");
+            detailsDescription.setText(
+                    "As informações do trabalho selecionado serão exibidas aqui."
+            );
+            teamDetail.setText("Equipe: -");
+            startDateDetail.setText("Início: -");
+            deadlineDetail.setText("Prazo: -");
+            statusDetail.setText("Status: -");
+            progressBar.setProgress(0);
+            progressValue.setText("0% concluído");
+            createActivityButton.setDisable(true);
+            activities.clear();
+            activityTable.getSelectionModel().clearSelection();
+            loadActivities.run();
+        };
+
+        workTable.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, oldWork, selected) -> {
+                    if (selected == null) {
+                        clearWorkDetails.run();
+                        return;
+                    }
+
+                    selectedWork[0] = selected;
+                    createActivityButton.setDisable(false);
+
+                    detailsTitle.setText(selected.getTitle());
+                    String description = selected.getDescription();
+                    detailsDescription.setText(
+                            description == null || description.isBlank()
+                                    ? "Este trabalho não possui descrição."
+                                    : description
+                    );
+                    teamDetail.setText(
+                            "Equipe: " + teamNames.getOrDefault(
+                                    selected.getTeamId(),
+                                    "Equipe #" + selected.getTeamId()
+                            )
+                    );
+                    startDateDetail.setText("Início: " + formatDate(selected.getStartDate()));
+                    deadlineDetail.setText("Prazo: " + formatDate(selected.getDeadline()));
+                    statusDetail.setText(
+                            "Status: " + formatWorkStatus(selected.getStatus())
+                    );
+
+                    double progress = progressByWorkId.getOrDefault(
+                            selected.getId(),
+                            0.0
+                    );
+                    progressBar.setProgress(progress / 100.0);
+                    progressValue.setText(
+                            String.format(
+                                    Locale.forLanguageTag("pt-BR"),
+                                    "%.0f%% concluído",
+                                    progress
+                            )
+                    );
+
+                    loadActivities.run();
+                });
+
+        searchField.textProperty().addListener(
+                (observable, oldValue, newValue) -> {
+                    String search = normalize(newValue);
+                    filteredWorks.setPredicate(work -> {
+                        if (search.isEmpty()) {
+                            return true;
+                        }
+
+                        String workTitle = normalize(work.getTitle());
+                        String description = normalize(work.getDescription());
+                        String teamName = normalize(
+                                teamNames.getOrDefault(work.getTeamId(), "")
+                        );
+                        String id = String.valueOf(work.getId());
+
+                        return workTitle.contains(search)
+                                || description.contains(search)
+                                || teamName.contains(search)
+                                || id.contains(search);
+                    });
+
+                    updateWorkCount(resultLabel, filteredWorks.size());
+                    if (filteredWorks.isEmpty()) {
+                        workTable.getSelectionModel().clearSelection();
+                    } else if (workTable.getSelectionModel().getSelectedItem() == null
+                            || !filteredWorks.contains(
+                                    workTable.getSelectionModel().getSelectedItem()
+                            )) {
+                        workTable.getSelectionModel().selectFirst();
+                    }
+                }
+        );
+
+        Runnable loadWorks = () -> {
+            try {
+                Work currentSelection = workTable.getSelectionModel().getSelectedItem();
+                int selectedWorkId = currentSelection == null ? -1 : currentSelection.getId();
+
+                List<Team> teams = serviceContainer
+                        .getTeamService()
+                        .findTeamsByManager(user.getEmployee().getId());
+                managedTeams.setAll(teams);
+
+                teamNames.clear();
+                for (Team team : teams) {
+                    teamNames.put(team.getId(), team.getName());
+                }
+
+                List<Work> managerWorks = serviceContainer
+                        .getWorkService()
+                        .findWorksByManager(user.getEmployee().getId());
+
+                progressByWorkId.clear();
+                for (Work work : managerWorks) {
+                    progressByWorkId.put(
+                            work.getId(),
+                            serviceContainer
+                                    .getWorkService()
+                                    .calculateProgress(work.getId())
+                    );
+                }
+
+                works.setAll(managerWorks);
+                updateWorkCount(resultLabel, filteredWorks.size());
+                createWorkButton.setDisable(managedTeams.isEmpty());
+
+                if (filteredWorks.isEmpty()) {
+                    workTable.getSelectionModel().clearSelection();
+                } else {
+                    int selectionIndex = -1;
+                    for (int i = 0; i < filteredWorks.size(); i++) {
+                        if (filteredWorks.get(i).getId() == selectedWorkId) {
+                            selectionIndex = i;
+                            break;
+                        }
+                    }
+
+                    if (selectionIndex >= 0) {
+                        workTable.getSelectionModel().select(selectionIndex);
+                    } else {
+                        workTable.getSelectionModel().selectFirst();
+                    }
+                }
+
+            } catch (Exception e) {
+                showError("Erro ao carregar trabalhos", e.getMessage());
+            }
+        };
+
+        createWorkButton.setOnAction(event -> {
+            if (managedTeams.isEmpty()) {
+                showInfo(
+                        "Nenhuma equipe cadastrada",
+                        "Crie uma equipe antes de cadastrar um trabalho."
+                );
+                return;
+            }
+
+            WorkFormData formData = showCreateWorkDialog(List.copyOf(managedTeams));
+            if (formData == null) {
+                return;
+            }
+
+            try {
+                Work createdWork = serviceContainer
+                        .getWorkService()
+                        .createWork(
+                                formData.title(),
+                                formData.description(),
+                                formData.teamId(),
+                                user.getEmployee().getId(),
+                                formData.startDate(),
+                                formData.deadline()
+                        );
+
+                searchField.clear();
+                loadWorks.run();
+
+                for (int i = 0; i < filteredWorks.size(); i++) {
+                    if (filteredWorks.get(i).getId() == createdWork.getId()) {
+                        workTable.getSelectionModel().select(i);
+                        break;
+                    }
+                }
+
+                showInfo(
+                        "Trabalho criado",
+                        "O trabalho \"" + createdWork.getTitle()
+                                + "\" foi criado com sucesso."
+                );
+
+            } catch (Exception e) {
+                showError("Erro ao criar trabalho", e.getMessage());
+            }
+        });
+
+        assignEmployeeButton.setOnAction(event -> {
+            Work work = selectedWork[0];
+            Activity activity = activityTable.getSelectionModel().getSelectedItem();
+            if (work == null || activity == null) {
+                return;
+            }
+            if (activity.getStatus() == Activity.Status.CANCELADA) {
+                showInfo("Atividade cancelada", "Não é possível atribuir funcionários a uma atividade cancelada.");
+                return;
+            }
+
+            try {
+                List<TeamMember> members = serviceContainer
+                        .getTeamService()
+                        .findTeamMembers(work.getTeamId());
+                Set<Integer> alreadyAssigned = new HashSet<>();
+                for (Employee employee : assignedEmployees) {
+                    alreadyAssigned.add(employee.getId());
+                }
+
+                List<Employee> eligibleEmployees = new java.util.ArrayList<>();
+                for (TeamMember member : members) {
+                    if (alreadyAssigned.contains(member.getEmployeeId())) {
+                        continue;
+                    }
+                    eligibleEmployees.add(serviceContainer
+                            .getEmployeeService()
+                            .findEmployeeById(member.getEmployeeId()));
+                }
+
+                if (eligibleEmployees.isEmpty()) {
+                    showInfo(
+                            "Nenhum funcionário disponível",
+                            "Todos os integrantes da equipe já estão atribuídos a esta atividade."
+                    );
+                    return;
+                }
+
+                Team team = serviceContainer.getTeamService().findTeamById(work.getTeamId());
+                Employee selectedEmployee = showEmployeeSelectionDialog(team, eligibleEmployees);
+                if (selectedEmployee == null) {
+                    return;
+                }
+
+                serviceContainer.getActivityService().assignEmployee(
+                        activity.getId(),
+                        selectedEmployee.getId(),
+                        user.getEmployee().getId()
+                );
+                loadAssignments.run();
+                showInfo(
+                        "Funcionário atribuído",
+                        selectedEmployee.getName() + " foi atribuído à atividade \""
+                                + activity.getTitle() + "\"."
+                );
+            } catch (Exception e) {
+                showError("Erro ao atribuir funcionário", e.getMessage());
+            }
+        });
+
+        removeAssignmentButton.setOnAction(event -> {
+            Activity activity = activityTable.getSelectionModel().getSelectedItem();
+            Employee selectedEmployee = assignmentTable.getSelectionModel().getSelectedItem();
+            if (activity == null || selectedEmployee == null) {
+                return;
+            }
+
+            if (!showConfirmation(
+                    "Remover atribuição",
+                    "Remover " + selectedEmployee.getName() + " desta atividade?",
+                    "O funcionário deixará de ter esta atividade atribuída."
+            )) {
+                return;
+            }
+
+            try {
+                serviceContainer.getActivityService().removeAssignment(
+                        activity.getId(),
+                        selectedEmployee.getId(),
+                        user.getEmployee().getId()
+                );
+                loadAssignments.run();
+                showInfo("Atribuição removida", "O funcionário foi removido da atividade.");
+            } catch (Exception e) {
+                showError("Erro ao remover atribuição", e.getMessage());
+            }
+        });
+
+        createActivityButton.setOnAction(event -> {
+            Work work = selectedWork[0];
+            if (work == null) {
+                return;
+            }
+
+            ActivityFormData formData = showActivityFormDialog(work, null);
+            if (formData == null) {
+                return;
+            }
+
+            try {
+                Activity createdActivity = serviceContainer
+                        .getActivityService()
+                        .createActivity(
+                                work.getId(),
+                                formData.title(),
+                                formData.description(),
+                                formData.deadline(),
+                                user.getEmployee().getId()
+                        );
+
+                loadWorks.run();
+                selectActivityById(activityTable, createdActivity.getId());
+
+                showInfo(
+                        "Atividade criada",
+                        "A atividade \"" + createdActivity.getTitle()
+                                + "\" foi adicionada ao trabalho \""
+                                + work.getTitle() + "\"."
+                );
+
+            } catch (Exception e) {
+                showError("Erro ao criar atividade", e.getMessage());
+            }
+        });
+
+        editActivityButton.setOnAction(event -> {
+            Work work = selectedWork[0];
+            Activity selectedActivity = activityTable.getSelectionModel().getSelectedItem();
+            if (work == null || selectedActivity == null) {
+                return;
+            }
+
+            ActivityFormData formData = showActivityFormDialog(work, selectedActivity);
+            if (formData == null) {
+                return;
+            }
+
+            try {
+                Activity updatedActivity = new Activity(
+                        selectedActivity.getId(),
+                        selectedActivity.getWorkId(),
+                        formData.title(),
+                        formData.description(),
+                        selectedActivity.getStatus(),
+                        formData.deadline(),
+                        selectedActivity.getCreatedAt(),
+                        selectedActivity.getUpdatedAt()
+                );
+
+                serviceContainer
+                        .getActivityService()
+                        .updateActivity(updatedActivity, user.getEmployee().getId());
+
+                loadActivities.run();
+                selectActivityById(activityTable, selectedActivity.getId());
+
+                showInfo(
+                        "Atividade atualizada",
+                        "As informações da atividade foram atualizadas."
+                );
+
+            } catch (Exception e) {
+                showError("Erro ao atualizar atividade", e.getMessage());
+            }
+        });
+
+        cancelActivityButton.setOnAction(event -> {
+            Work work = selectedWork[0];
+            Activity selectedActivity = activityTable.getSelectionModel().getSelectedItem();
+            if (work == null || selectedActivity == null) {
+                return;
+            }
+
+            boolean confirmed = showConfirmation(
+                    "Cancelar atividade",
+                    "Cancelar \"" + selectedActivity.getTitle() + "\"?",
+                    "A atividade permanecerá registrada, mas deixará de contar como atividade ativa no progresso do trabalho."
+            );
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                serviceContainer
+                        .getActivityService()
+                        .updateStatusByManager(
+                                selectedActivity.getId(),
+                                user.getEmployee().getId(),
+                                Activity.Status.CANCELADA
+                        );
+
+                loadWorks.run();
+                selectActivityById(activityTable, selectedActivity.getId());
+
+                showInfo(
+                        "Atividade cancelada",
+                        "A atividade foi cancelada com sucesso."
+                );
+
+            } catch (Exception e) {
+                showError("Erro ao cancelar atividade", e.getMessage());
+            }
+        });
+
+        refreshButton.setOnAction(event -> loadWorks.run());
+
+        VBox page = new VBox(
+                16,
+                title,
+                subtitle,
+                toolbar,
+                workTable,
+                managementColumns
+        );
+        page.getStyleClass().add("page-container");
+        VBox.setVgrow(workTable, Priority.NEVER);
+        VBox.setVgrow(managementColumns, Priority.ALWAYS);
+
+        pageContainer.setCenter(page);
+        loadWorks.run();
+    }
+
+    private ActivityFormData showActivityFormDialog(
+            Work work,
+            Activity existingActivity
+    ) {
+        boolean editing = existingActivity != null;
+        String windowTitle = editing ? "Editar atividade" : "Nova atividade";
+
+        Stage stage = createModalStage(windowTitle);
+        VBox root = createModalRoot(530, 560);
+
+        Label title = createModalTitle(windowTitle);
+        Label description = createModalDescription(
+                "Trabalho: " + work.getTitle()
+        );
+
+        Label activityTitleLabel = new Label("Título da atividade");
+        styleModalLabel(activityTitleLabel);
+
+        TextField titleField = new TextField();
+        titleField.setPromptText("Ex.: Implementar tela de autenticação");
+        styleModalTextField(titleField);
+        if (editing) {
+            titleField.setText(existingActivity.getTitle());
+        }
+
+        Label activityDescriptionLabel = new Label("Descrição");
+        styleModalLabel(activityDescriptionLabel);
+
+        TextArea descriptionField = new TextArea();
+        descriptionField.setPromptText("Descreva o que precisa ser realizado (opcional)");
+        descriptionField.setWrapText(true);
+        descriptionField.setPrefRowCount(4);
+        styleModalTextArea(descriptionField);
+        if (editing && existingActivity.getDescription() != null) {
+            descriptionField.setText(existingActivity.getDescription());
+        }
+
+        Label deadlineLabel = new Label("Prazo da atividade");
+        styleModalLabel(deadlineLabel);
+
+        DatePicker deadlinePicker = new DatePicker();
+        deadlinePicker.setPromptText("Selecione o prazo (opcional)");
+        styleModalDatePicker(deadlinePicker);
+
+        // Impede escolher no calendário uma data posterior ao prazo do trabalho.
+        LocalDate workDeadline = work.getDeadline();
+        if (workDeadline != null) {
+            deadlinePicker.setDayCellFactory(picker -> new DateCell() {
+                @Override
+                public void updateItem(LocalDate date, boolean empty) {
+                    super.updateItem(date, empty);
+                    setDisable(!empty && date != null && date.isAfter(workDeadline));
+                }
+            });
+        }
+
+        if (editing) {
+            deadlinePicker.setValue(existingActivity.getDeadline());
+        }
+
+        Label validationLabel = createModalDescription("");
+        validationLabel.setStyle(
+                "-fx-text-fill: #FCA5A5;"
+                        + "-fx-font-size: 12px;"
+        );
+
+        // Identifica registros antigos que tenham prazo incompatível,
+        // permitindo que o gestor os corrija ao editar a atividade.
+        if (editing
+                && existingActivity.getDeadline() != null
+                && workDeadline != null
+                && existingActivity.getDeadline().isAfter(workDeadline)) {
+            validationLabel.setText(
+                    "O prazo atual ultrapassa o prazo final do trabalho. "
+                            + "Escolha uma data até " + formatDate(workDeadline) + "."
+            );
+        }
+
+        Button saveButton = createModalButton(
+                editing ? "Salvar alterações" : "Criar atividade",
+                true
+        );
+        Button cancelButton = createModalButton("Cancelar", false);
+
+        ActivityFormData[] result = new ActivityFormData[1];
+
+        saveButton.setOnAction(event -> {
+            String activityTitle = titleField.getText() == null
+                    ? ""
+                    : titleField.getText().trim();
+
+            if (activityTitle.isBlank()) {
+                validationLabel.setText("Informe o título da atividade.");
+                titleField.requestFocus();
+                return;
+            }
+
+            if (activityTitle.length() > 150) {
+                validationLabel.setText(
+                        "O título deve ter no máximo 150 caracteres."
+                );
+                titleField.requestFocus();
+                return;
+            }
+
+            LocalDate activityDeadline = deadlinePicker.getValue();
+            if (activityDeadline != null
+                    && workDeadline != null
+                    && activityDeadline.isAfter(workDeadline)) {
+                validationLabel.setText(
+                        "O prazo da atividade não pode ultrapassar "
+                                + formatDate(workDeadline) + "."
+                );
+                deadlinePicker.requestFocus();
+                return;
+            }
+
+            result[0] = new ActivityFormData(
+                    activityTitle,
+                    descriptionField.getText(),
+                    activityDeadline
+            );
+            stage.close();
+        });
+
+        cancelButton.setOnAction(event -> stage.close());
+
+        VBox form = new VBox(
+                9,
+                activityTitleLabel,
+                titleField,
+                activityDescriptionLabel,
+                descriptionField,
+                deadlineLabel,
+                deadlinePicker,
+                validationLabel
+        );
+        VBox.setVgrow(descriptionField, Priority.ALWAYS);
+
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+
+        root.getChildren().addAll(
+                title,
+                description,
+                form,
+                spacer,
+                createModalActions(saveButton, cancelButton)
+        );
+
+        stage.setScene(new Scene(root));
+        stage.showAndWait();
+        return result[0];
+    }
+
+    private void selectActivityById(
+            TableView<Activity> activityTable,
+            int activityId
+    ) {
+        for (int i = 0; i < activityTable.getItems().size(); i++) {
+            if (activityTable.getItems().get(i).getId() == activityId) {
+                activityTable.getSelectionModel().select(i);
+                activityTable.scrollTo(i);
+                return;
+            }
+        }
+    }
+
+    private WorkFormData showCreateWorkDialog(List<Team> teams) {
+
+        Stage stage = createModalStage("Criar trabalho");
+        VBox root = createModalRoot(560, 650);
+
+        Label title = createModalTitle("Criar trabalho");
+        Label description = createModalDescription(
+                "Defina os dados do trabalho e vincule-o a uma das suas equipes."
+        );
+
+        Label titleLabel = new Label("Título do trabalho");
+        styleModalLabel(titleLabel);
+        TextField titleField = new TextField();
+        titleField.setPromptText("Ex.: Desenvolvimento do módulo financeiro");
+        styleModalTextField(titleField);
+
+        Label descriptionLabel = new Label("Descrição");
+        styleModalLabel(descriptionLabel);
+        TextArea descriptionField = new TextArea();
+        descriptionField.setPromptText("Descreva o objetivo e o escopo do trabalho (opcional)");
+        descriptionField.setWrapText(true);
+        descriptionField.setPrefRowCount(3);
+        descriptionField.setPrefHeight(90);
+        styleModalTextArea(descriptionField);
+
+        Label teamLabel = new Label("Equipe responsável");
+        styleModalLabel(teamLabel);
+        ComboBox<Team> teamCombo = new ComboBox<>(
+                FXCollections.observableArrayList(teams)
+        );
+        teamCombo.setPromptText("Selecione uma equipe");
+        teamCombo.setMaxWidth(Double.MAX_VALUE);
+        teamCombo.setStyle(
+                "-fx-background-color: #1E293B;"
+                        + "-fx-border-color: #3B4D63;"
+                        + "-fx-border-radius: 7px;"
+                        + "-fx-background-radius: 7px;"
+        );
+        teamCombo.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(Team team, boolean empty) {
+                super.updateItem(team, empty);
+                setText(empty || team == null ? null : team.getName());
+                setStyle(
+                        "-fx-background-color: #1E293B;"
+                                + "-fx-text-fill: #F8FAFC;"
+                                + "-fx-padding: 9px 10px;"
+                );
+            }
+        });
+        teamCombo.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Team team, boolean empty) {
+                super.updateItem(team, empty);
+                setText(empty || team == null ? null : team.getName());
+                setStyle(
+                        "-fx-background-color: #1E293B;"
+                                + "-fx-text-fill: #F8FAFC;"
+                                + "-fx-padding: 7px 8px;"
+                );
+            }
+        });
+
+        Label datesLabel = new Label("Período do trabalho");
+        styleModalLabel(datesLabel);
+        DatePicker startDatePicker = new DatePicker();
+        startDatePicker.setPromptText("Data de início");
+        styleModalDatePicker(startDatePicker);
+        DatePicker deadlinePicker = new DatePicker();
+        deadlinePicker.setPromptText("Prazo final");
+        styleModalDatePicker(deadlinePicker);
+
+        HBox datesRow = new HBox(10, startDatePicker, deadlinePicker);
+        HBox.setHgrow(startDatePicker, Priority.ALWAYS);
+        HBox.setHgrow(deadlinePicker, Priority.ALWAYS);
+
+        Label validationLabel = createModalDescription("");
+        validationLabel.setStyle(
+                "-fx-text-fill: #FCA5A5;"
+                        + "-fx-font-size: 12px;"
+        );
+
+        Button createButton = createModalButton("Criar trabalho", true);
+        Button cancelButton = createModalButton("Cancelar", false);
+        WorkFormData[] result = new WorkFormData[1];
+
+        createButton.setOnAction(event -> {
+            String workTitle = titleField.getText() == null
+                    ? ""
+                    : titleField.getText().trim();
+
+            if (workTitle.isBlank()) {
+                validationLabel.setText("Informe o título do trabalho.");
+                titleField.requestFocus();
+                return;
+            }
+
+            Team selectedTeam = teamCombo.getValue();
+            if (selectedTeam == null) {
+                validationLabel.setText("Selecione a equipe responsável.");
+                teamCombo.requestFocus();
+                return;
+            }
+
+            LocalDate startDate = startDatePicker.getValue();
+            LocalDate deadline = deadlinePicker.getValue();
+            if (startDate != null && deadline != null
+                    && deadline.isBefore(startDate)) {
+                validationLabel.setText(
+                        "O prazo final não pode ser anterior à data de início."
+                );
+                deadlinePicker.requestFocus();
+                return;
+            }
+
+            result[0] = new WorkFormData(
+                    workTitle,
+                    descriptionField.getText(),
+                    selectedTeam.getId(),
+                    startDate,
+                    deadline
+            );
+            stage.close();
+        });
+
+        cancelButton.setOnAction(event -> stage.close());
+
+        VBox form = new VBox(
+                9,
+                titleLabel,
+                titleField,
+                descriptionLabel,
+                descriptionField,
+                teamLabel,
+                teamCombo,
+                datesLabel,
+                datesRow,
+                validationLabel
+        );
+        VBox.setVgrow(descriptionField, Priority.ALWAYS);
+
+        root.getChildren().addAll(
+                title,
+                description,
+                form,
+                new Region(),
+                createModalActions(createButton, cancelButton)
+        );
+
+        stage.setScene(new Scene(root));
+        stage.showAndWait();
+        return result[0];
+    }
+
+    private void styleModalDatePicker(DatePicker picker) {
+        // A data deve ser escolhida pelo calendário, não digitada livremente.
+        picker.setEditable(false);
+        picker.getEditor().setEditable(false);
+
+        // Mantém a apresentação das datas no padrão brasileiro.
+        DateTimeFormatter brazilianDateFormat =
+                DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                        .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+
+        picker.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(LocalDate date) {
+                return date == null ? "" : brazilianDateFormat.format(date);
+            }
+
+            @Override
+            public LocalDate fromString(String text) {
+                if (text == null || text.isBlank()) {
+                    return null;
+                }
+
+                return LocalDate.parse(text.trim(), brazilianDateFormat);
+            }
+        });
+
+        picker.setMaxWidth(Double.MAX_VALUE);
+        picker.setStyle(
+                "-fx-background-color: #1E293B;"
+                        + "-fx-border-color: #3B4D63;"
+                        + "-fx-border-radius: 7px;"
+                        + "-fx-background-radius: 7px;"
+        );
+        picker.getEditor().setStyle(
+                "-fx-background-color: #1E293B;"
+                        + "-fx-text-fill: #F8FAFC;"
+                        + "-fx-prompt-text-fill: #94A3B8;"
+                        + "-fx-highlight-fill: #0E7490;"
+                        + "-fx-highlight-text-fill: #FFFFFF;"
+                        + "-fx-padding: 9px 8px;"
+                        + "-fx-font-size: 12px;"
+        );
+    }
+
+    private String formatDate(LocalDate date) {
+        return date == null
+                ? "Não definida"
+                : date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
+    private String formatWorkStatus(Work.Status status) {
+        if (status == null) {
+            return "Não definido";
+        }
+
+        return switch (status) {
+            case PLANEJADO -> "Planejado";
+            case EM_ANDAMENTO -> "Em andamento";
+            case CONCLUIDO -> "Concluído";
+            case CANCELADO -> "Cancelado";
+        };
+    }
+
+    private String formatActivityStatus(Activity.Status status) {
+        if (status == null) {
+            return "Não definido";
+        }
+
+        return switch (status) {
+            case PENDENTE -> "Pendente";
+            case EM_ANDAMENTO -> "Em andamento";
+            case CONCLUIDA -> "Concluída";
+            case CANCELADA -> "Cancelada";
+        };
+    }
+
+    private void updateWorkCount(Label label, int count) {
+        label.setText(
+                count == 1
+                        ? "1 trabalho encontrado"
+                        : count + " trabalhos encontrados"
         );
     }
 
@@ -1484,6 +2774,23 @@ public class ManagerWorkspaceController {
         stage.showAndWait();
 
         return confirmed[0];
+    }
+
+
+    private record WorkFormData(
+            String title,
+            String description,
+            int teamId,
+            LocalDate startDate,
+            LocalDate deadline
+    ) {
+    }
+
+    private record ActivityFormData(
+            String title,
+            String description,
+            LocalDate deadline
+    ) {
     }
 
 }
