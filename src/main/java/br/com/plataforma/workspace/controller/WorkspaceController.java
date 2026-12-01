@@ -6,6 +6,7 @@ import br.com.plataforma.login.controller.LoginController;
 import br.com.plataforma.login.model.User;
 import br.com.plataforma.session.Session;
 import br.com.plataforma.workspace.manager.controller.ManagerWorkspaceController;
+import br.com.plataforma.workspace.employee.controller.EmployeeWorkspaceController;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -54,6 +55,8 @@ public class WorkspaceController {
     private ServiceContainer serviceContainer;
 
     private ManagerWorkspaceController managerWorkspaceController;
+
+    private EmployeeWorkspaceController employeeWorkspaceController;
 
     private String currentPage;
 
@@ -106,13 +109,16 @@ public class WorkspaceController {
 
         buildNavigation();
 
-        if (currentRole == Role.GESTOR) {
+        switch (currentRole) {
 
-            loadManagerWorkspace();
+            case GESTOR ->
+                    loadManagerWorkspace();
 
-        } else {
+            case FUNCIONARIO ->
+                    loadEmployeeWorkspace();
 
-            showPage("Dashboard");
+            case DIRETOR ->
+                    showPage("Dashboard");
         }
 
         startSessionTimer();
@@ -197,31 +203,38 @@ public class WorkspaceController {
 
         updateNavigationSelection();
 
-        if (currentRole == Role.GESTOR) {
+        switch (currentRole) {
 
-            if (managerWorkspaceController == null) {
-                return;
-            }
+            case GESTOR -> {
 
-            switch (page) {
-
-                case "Funcionários" ->
-                        managerWorkspaceController.showEmployees();
-
-                case "Equipes" ->
-                        managerWorkspaceController.showTeams();
-
-                case "Trabalhos" ->
-                        managerWorkspaceController.showWorks();
-
-                default -> {
+                if (managerWorkspaceController == null) {
                     return;
+                }
+
+                switch (page) {
+
+                    case "Funcionários" ->
+                            managerWorkspaceController.showEmployees();
+
+                    case "Equipes" ->
+                            managerWorkspaceController.showTeams();
+
+                    case "Trabalhos" ->
+                            managerWorkspaceController.showWorks();
                 }
             }
 
-        } else {
+            case FUNCIONARIO -> {
 
-            showPage(page);
+                if (employeeWorkspaceController == null) {
+                    return;
+                }
+
+                employeeWorkspaceController.showPage(page);
+            }
+
+            case DIRETOR ->
+                    showPage(page);
         }
     }
 
@@ -301,7 +314,61 @@ public class WorkspaceController {
     }
 
     // =========================================================
-    // PÁGINAS DOS DEMAIS PERFIS
+    // WORKSPACE DO FUNCIONÁRIO
+    // =========================================================
+
+    private void loadEmployeeWorkspace() {
+
+        contentContainer.getChildren().clear();
+
+        try {
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource(
+                            "/fxml/workspace/employee/employee-workspace.fxml"
+                    )
+            );
+
+            Parent employeeRoot = loader.load();
+
+            employeeWorkspaceController =
+                    loader.getController();
+
+            employeeWorkspaceController.setServiceContainer(
+                    serviceContainer
+            );
+
+            employeeWorkspaceController.setUser(
+                    currentUser
+            );
+
+            contentContainer.getChildren().add(
+                    employeeRoot
+            );
+
+            VBox.setVgrow(
+                    employeeRoot,
+                    Priority.ALWAYS
+            );
+
+            currentPage = "Dashboard";
+
+            updateNavigationSelection();
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            employeeWorkspaceController = null;
+
+            showErrorPage(
+                    "Não foi possível carregar o workspace do funcionário."
+            );
+        }
+    }
+
+    // =========================================================
+    // PÁGINAS DO DIRETOR
     // =========================================================
 
     private void showPage(String page) {
@@ -361,7 +428,7 @@ public class WorkspaceController {
     }
 
     // =========================================================
-    // PÁGINA INICIAL
+    // DASHBOARD DO DIRETOR
     // =========================================================
 
     private void buildDashboard() {
@@ -545,7 +612,10 @@ public class WorkspaceController {
         currentUser = null;
         currentRole = null;
         currentPage = null;
+
         managerWorkspaceController = null;
+        employeeWorkspaceController = null;
+
         sessionStart = null;
 
         Stage stage = (Stage) workspaceRoot

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.BorderPane?>
+
+<BorderPane
+        xmlns="http://javafx.com/javafx/25"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:id="pageContainer"
+        fx:controller="br.com.plataforma.workspace.employee.controller.EmployeeWorkspaceController"
+        styleClass="workspace-content">
+
+</BorderPane>

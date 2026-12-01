@@ -311,4 +311,35 @@ public class TeamRepository {
                 value.replace(" ", "T")
         );
     }
+    
+    public List<Team> findByEmployee(int employeeId)
+            throws SQLException {
+
+        String sql = """
+                SELECT DISTINCT t.*
+                FROM teams t
+                INNER JOIN team_members tm
+                    ON tm.team_id = t.id
+                WHERE tm.employee_id = ?
+                ORDER BY t.name;
+                """;
+
+        List<Team> teams = new ArrayList<>();
+
+        try (Connection connection = Database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, employeeId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+                    teams.add(mapResultSet(resultSet));
+                }
+            }
+        }
+
+        return teams;
+    }
+    
 }

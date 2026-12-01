@@ -251,4 +251,13 @@ public class TeamService {
 
         return description.trim();
     }
+    
+    public List<Team> findTeamsByEmployee(
+            int employeeId
+    ) throws SQLException {
+
+        validateEmployeeExists(employeeId);
+
+        return teamRepository.findByEmployee(employeeId);
+    }
 }
