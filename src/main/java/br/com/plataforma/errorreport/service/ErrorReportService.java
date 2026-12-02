@@ -44,6 +44,12 @@ public class ErrorReportService {
             );
         }
 
+        if (description.trim().length() > 4000) {
+            throw new IllegalArgumentException(
+                    "A mensagem deve ter no máximo 4.000 caracteres."
+            );
+        }
+
         String normalizedName = reporterName.trim();
         String normalizedEmail = reporterEmail.trim()
                 .toLowerCase(Locale.ROOT);

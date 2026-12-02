@@ -220,6 +220,35 @@ public class Database {
                 );
                 """;
 
+        String activityUpdatesTable = """
+                CREATE TABLE IF NOT EXISTS activity_updates (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    activity_id INTEGER NOT NULL,
+                    employee_id INTEGER NOT NULL,
+                    type TEXT NOT NULL
+                        CHECK (type IN ('ATUALIZACAO', 'STATUS')),
+                    title TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    previous_status TEXT,
+                    new_status TEXT,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                    FOREIGN KEY (activity_id)
+                        REFERENCES activities(id)
+                        ON DELETE CASCADE
+                );
+                """;
+
+        String errorReportsTable = """
+                CREATE TABLE IF NOT EXISTS error_reports (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    employee_id INTEGER NOT NULL,
+                    reporter_name TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                """;
+
         String indexes = """
                 CREATE INDEX IF NOT EXISTS idx_team_members_employee
                     ON team_members(employee_id);
@@ -238,6 +267,12 @@ public class Database {
 
                 CREATE INDEX IF NOT EXISTS idx_assignments_employee
                     ON activity_assignments(employee_id);
+
+                CREATE INDEX IF NOT EXISTS idx_activity_updates_activity
+                    ON activity_updates(activity_id, created_at DESC);
+
+                CREATE INDEX IF NOT EXISTS idx_error_reports_employee
+                    ON error_reports(employee_id, created_at DESC);
                 """;
 
         try (Connection connection = getConnection();
@@ -254,6 +289,8 @@ public class Database {
             statement.execute(activitiesTable);
 
             statement.execute(activityAssignmentsTable);
+            statement.execute(activityUpdatesTable);
+            statement.execute(errorReportsTable);
 
             statement.execute(indexes);
 

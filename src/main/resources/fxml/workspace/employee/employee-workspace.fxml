@@ -7,6 +7,6 @@
         xmlns:fx="http://javafx.com/fxml/1"
         fx:id="pageContainer"
         fx:controller="br.com.plataforma.workspace.employee.controller.EmployeeWorkspaceController"
-        styleClass="workspace-content">
+        styleClass="employee-workspace-root">
 
 </BorderPane>

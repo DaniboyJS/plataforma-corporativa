@@ -2,6 +2,7 @@ package br.com.plataforma.workspace.manager.controller;
 
 import br.com.plataforma.activity.model.Activity;
 import br.com.plataforma.activity.model.ActivityAssignment;
+import br.com.plataforma.activity.ui.ActivityHistoryDialog;
 import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.employee.model.Employee;
 import br.com.plataforma.login.model.User;
@@ -1047,6 +1048,10 @@ public class ManagerWorkspaceController {
         cancelActivityButton.getStyleClass().add("secondary-button");
         cancelActivityButton.setDisable(true);
 
+        Button activityHistoryButton = new Button("Histórico e atualizações");
+        activityHistoryButton.getStyleClass().add("secondary-button");
+        activityHistoryButton.setDisable(true);
+
         HBox activityActions = new HBox(
                 10,
                 createActivityButton,
@@ -1055,13 +1060,17 @@ public class ManagerWorkspaceController {
         );
         activityActions.setAlignment(Pos.CENTER_LEFT);
 
+        HBox activityHistoryActions = new HBox(activityHistoryButton);
+        activityHistoryActions.setAlignment(Pos.CENTER_LEFT);
+
         VBox activitiesPanel = new VBox(
                 12,
                 activitiesTitle,
                 activitiesSubtitle,
                 activityTable,
                 activityDetails,
-                activityActions
+                activityActions,
+                activityHistoryActions
         );
         activitiesPanel.getStyleClass().add("activity-section");
 
@@ -1180,6 +1189,7 @@ public class ManagerWorkspaceController {
             );
             editActivityButton.setDisable(true);
             cancelActivityButton.setDisable(true);
+            activityHistoryButton.setDisable(true);
             assignEmployeeButton.setDisable(true);
             removeAssignmentButton.setDisable(true);
             assignedEmployees.clear();
@@ -1249,6 +1259,7 @@ public class ManagerWorkspaceController {
                         : assignedEmployees.size() + " funcionários atribuídos a esta atividade.");
                 assignEmployeeButton.setDisable(
                         activity.getStatus() == Activity.Status.CANCELADA
+                                || activity.getStatus() == Activity.Status.CONCLUIDA
                 );
             } catch (Exception e) {
                 showError("Erro ao carregar atribuições", e.getMessage());
@@ -1257,9 +1268,19 @@ public class ManagerWorkspaceController {
 
         assignmentTable.getSelectionModel()
                 .selectedItemProperty()
-                .addListener((observable, oldEmployee, selectedEmployee) ->
-                        removeAssignmentButton.setDisable(selectedEmployee == null)
-                );
+                .addListener((observable, oldEmployee, selectedEmployee) -> {
+                    Activity selectedActivity =
+                            activityTable.getSelectionModel().getSelectedItem();
+
+                    boolean completedActivity = selectedActivity != null
+                            && selectedActivity.getStatus() == Activity.Status.CONCLUIDA;
+                    boolean completedWork = selectedWork[0] != null
+                            && selectedWork[0].getStatus() == Work.Status.CONCLUIDO;
+
+                    removeAssignmentButton.setDisable(
+                            selectedEmployee == null || completedActivity || completedWork
+                    );
+                });
 
         activityTable.getSelectionModel()
                 .selectedItemProperty()
@@ -1276,11 +1297,16 @@ public class ManagerWorkspaceController {
                                     : description
                     );
 
-                    editActivityButton.setDisable(false);
+                    editActivityButton.setDisable(
+                            selectedActivity.getStatus() == Activity.Status.CONCLUIDA
+                                    || (selectedWork[0] != null
+                                    && selectedWork[0].getStatus() == Work.Status.CONCLUIDO)
+                    );
                     cancelActivityButton.setDisable(
                             selectedActivity.getStatus() == Activity.Status.CONCLUIDA
                                     || selectedActivity.getStatus() == Activity.Status.CANCELADA
                     );
+                    activityHistoryButton.setDisable(false);
                     loadAssignments.run();
                 });
 
@@ -1311,7 +1337,9 @@ public class ManagerWorkspaceController {
                     }
 
                     selectedWork[0] = selected;
-                    createActivityButton.setDisable(false);
+                    createActivityButton.setDisable(
+                            selected.getStatus() == Work.Status.CONCLUIDO
+                    );
 
                     detailsTitle.setText(selected.getTitle());
                     String description = selected.getDescription();
@@ -1495,6 +1523,14 @@ public class ManagerWorkspaceController {
                 return;
             }
 
+            if (activity.getStatus() == Activity.Status.CONCLUIDA) {
+                showInfo(
+                        "Atividade concluída",
+                        "Não é possível alterar as atribuições de uma atividade concluída."
+                );
+                return;
+            }
+
             try {
                 List<TeamMember> members = serviceContainer
                         .getTeamService()
@@ -1572,9 +1608,33 @@ public class ManagerWorkspaceController {
             }
         });
 
+        activityHistoryButton.setOnAction(event -> {
+            Activity selectedActivity =
+                    activityTable.getSelectionModel().getSelectedItem();
+
+            if (selectedActivity == null || user == null) {
+                return;
+            }
+
+            ActivityHistoryDialog.show(
+                    pageContainer.getScene().getWindow(),
+                    selectedActivity,
+                    user,
+                    serviceContainer
+            );
+        });
+
         createActivityButton.setOnAction(event -> {
             Work work = selectedWork[0];
             if (work == null) {
+                return;
+            }
+
+            if (work.getStatus() == Work.Status.CONCLUIDO) {
+                showInfo(
+                        "Trabalho concluído",
+                        "Não é possível adicionar atividades a um trabalho concluído."
+                );
                 return;
             }
 
@@ -1613,6 +1673,14 @@ public class ManagerWorkspaceController {
             Work work = selectedWork[0];
             Activity selectedActivity = activityTable.getSelectionModel().getSelectedItem();
             if (work == null || selectedActivity == null) {
+                return;
+            }
+
+            if (selectedActivity.getStatus() == Activity.Status.CONCLUIDA) {
+                showInfo(
+                        "Atividade concluída",
+                        "Atividades concluídas não podem ser editadas."
+                );
                 return;
             }
 

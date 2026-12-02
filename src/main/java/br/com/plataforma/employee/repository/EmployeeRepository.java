@@ -46,7 +46,7 @@ public class EmployeeRepository {
         String sql = """
                 SELECT id, name, email
                 FROM employees
-                WHERE email = ?
+                WHERE lower(email) = lower(?)
                 """;
 
         try (Connection connection =

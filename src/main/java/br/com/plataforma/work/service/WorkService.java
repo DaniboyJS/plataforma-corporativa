@@ -141,6 +141,12 @@ public class WorkService {
 
         Work existingWork = findWorkById(work.getId());
 
+        if (existingWork.getStatus() == Work.Status.CONCLUIDO) {
+            throw new IllegalArgumentException(
+                    "Trabalhos concluídos não podem ser editados."
+            );
+        }
+
         validateManagerOwnsTeam(
                 managerEmployeeId,
                 existingWork.getTeamId()

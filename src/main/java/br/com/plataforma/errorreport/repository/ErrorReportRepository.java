@@ -16,7 +16,7 @@ public class ErrorReportRepository {
         String employeeSql = """
                 SELECT id
                 FROM employees
-                WHERE email = ?
+                WHERE lower(email) = lower(?)
                 """;
 
         String reportSql = """
