@@ -99,11 +99,57 @@ mvn test
 
 O Maven realiza o gerenciamento das dependências e utiliza o plugin do JavaFX configurado no projeto para iniciar a aplicação.
 
-## 8. Banco de dados
+## 8. Banco de dados e usuários para teste
 
 O sistema utiliza SQLite para persistência local das informações, dispensando a necessidade de um servidor externo de banco de dados.
 
 Os arquivos de banco de dados utilizados pela aplicação ficam no diretório `data/`, conforme a configuração do projeto.
+
+### Contas de acesso pré-configuradas
+
+As contas abaixo já possuem senha e perfil definidos na configuração de dados de teste. Elas podem ser utilizadas diretamente na tela de login.
+
+| Usuário | E-mail | Perfil | Senha |
+|---|---|---|---|
+| Ana Souza | `ana.souza@empresa.com` | Funcionário | `AnaTeste123` |
+| Carlos Oliveira | `carlos.oliveira@empresa.com` | Gestor | `CarlosTeste123` |
+| Mariana Santos | `mariana.santos@empresa.com` | Diretor | `MarianaTeste123` |
+
+### Funcionários para testar o primeiro acesso
+
+Os funcionários abaixo também estão disponíveis na base de dados, mas não possuem senha nem perfil de acesso pré-configurados. Eles podem ser utilizados para testar o fluxo de **Primeiro Acesso**: informe o e-mail correspondente na tela de primeiro acesso e conclua o cadastro da senha conforme as instruções apresentadas pela aplicação.
+
+| Funcionário | E-mail | Utilização |
+|---|---|---|
+| João Silva | `joao.silva@empresa.com` | Primeiro acesso |
+| Maria Oliveira | `maria.oliveira@empresa.com` | Primeiro acesso |
+| Pedro Santos | `pedro.santos@empresa.com` | Primeiro acesso |
+| Lucas Pereira | `lucas.pereira@empresa.com` | Primeiro acesso |
+| Julia Costa | `julia.costa@empresa.com` | Primeiro acesso |
+| Gabriel Almeida | `gabriel.almeida@empresa.com` | Primeiro acesso |
+| Beatriz Rodrigues | `beatriz.rodrigues@empresa.com` | Primeiro acesso |
+| Rafael Ferreira | `rafael.ferreira@empresa.com` | Primeiro acesso |
+| Laura Gomes | `laura.gomes@empresa.com` | Primeiro acesso |
+| Matheus Ribeiro | `matheus.ribeiro@empresa.com` | Primeiro acesso |
+| Isabela Martins | `isabela.martins@empresa.com` | Primeiro acesso |
+| Felipe Carvalho | `felipe.carvalho@empresa.com` | Primeiro acesso |
+| Camila Lopes | `camila.lopes@empresa.com` | Primeiro acesso |
+| Bruno Barbosa | `bruno.barbosa@empresa.com` | Primeiro acesso |
+| Amanda Lima | `amanda.lima@empresa.com` | Primeiro acesso |
+| Gustavo Gomes | `gustavo.gomes@empresa.com` | Primeiro acesso |
+| Leticia Araujo | `leticia.araujo@empresa.com` | Primeiro acesso |
+| Thiago Fernandes | `thiago.fernandes@empresa.com` | Primeiro acesso |
+| Mariana Rocha | `mariana.rocha@empresa.com` | Primeiro acesso |
+| Vinicius Dias | `vinicius.dias@empresa.com` | Primeiro acesso |
+| Isadora Castro | `isadora.castro@empresa.com` | Primeiro acesso |
+| Eduardo Nunes | `eduardo.nunes@empresa.com` | Primeiro acesso |
+| Larissa Moreira | `larissa.moreira@empresa.com` | Primeiro acesso |
+| Daniel Cardoso | `daniel.cardoso@empresa.com` | Primeiro acesso |
+| Nicole Teixeira | `nicole.teixeira@empresa.com` | Primeiro acesso |
+| André Correia | `andre.correia@empresa.com` | Primeiro acesso |
+| Sofia Mendes | `sofia.mendes@empresa.com` | Primeiro acesso |
+
+**Observação:** as credenciais são destinadas exclusivamente à utilização e demonstração do projeto. Os funcionários listados para primeiro acesso não possuem uma senha padrão: a senha deve ser cadastrada durante o próprio fluxo de primeiro acesso.
 
 ## 9. Ferramentas de apoio
 
