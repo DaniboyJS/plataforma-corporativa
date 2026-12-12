@@ -728,18 +728,15 @@
     -fx-font-size: 11px;
 }
 
-.employee-selection-list .list-cell:selected
-.employee-selection-id {
+.employee-selection-list .list-cell:selected .employee-selection-id {
     -fx-background-color: #155E75;
 }
 
-.employee-selection-list .list-cell:selected
-.employee-selection-name {
+.employee-selection-list .list-cell:selected .employee-selection-name {
     -fx-text-fill: #ECFEFF;
 }
 
-.employee-selection-list .list-cell:selected
-.employee-selection-email {
+.employee-selection-list .list-cell:selected .employee-selection-email {
     -fx-text-fill: #BAE6FD;
 }
 
@@ -1052,19 +1049,16 @@
 
 /* Selecionado */
 
-.employee-selection-list .list-cell:selected
-.employee-selection-id {
+.employee-selection-list .list-cell:selected .employee-selection-id {
     -fx-background-color: #155E75;
     -fx-text-fill: #CFFAFE;
 }
 
-.employee-selection-list .list-cell:selected
-.employee-selection-name {
+.employee-selection-list .list-cell:selected .employee-selection-name {
     -fx-text-fill: #FFFFFF;
 }
 
-.employee-selection-list .list-cell:selected
-.employee-selection-email {
+.employee-selection-list .list-cell:selected .employee-selection-email {
     -fx-text-fill: #BAE6FD;
 }
 
