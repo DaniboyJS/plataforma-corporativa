@@ -1,6 +1,7 @@
 package br.com.plataforma.login.controller;
 
 import br.com.plataforma.config.ServiceContainer;
+import br.com.plataforma.errorreport.controller.ErrorReportController;
 import br.com.plataforma.database.Database;
 import br.com.plataforma.employee.repository.EmployeeRepository;
 import br.com.plataforma.login.model.User;
@@ -188,6 +189,9 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
+            FirstAccessController controller = loader.getController();
+            controller.setServiceContainer(serviceContainer);
+
             Stage stage = (Stage) requestAccessLink
                     .getScene()
                     .getWindow();
@@ -219,6 +223,9 @@ public class LoginController {
 
             Scene scene = new Scene(loader.load());
 
+            PasswordResetController controller = loader.getController();
+            controller.setServiceContainer(serviceContainer);
+
             Stage stage = (Stage) recoverPasswordLink
                     .getScene()
                     .getWindow();
@@ -249,6 +256,9 @@ public class LoginController {
             );
 
             Scene scene = new Scene(loader.load());
+
+            ErrorReportController controller = loader.getController();
+            controller.setServiceContainer(serviceContainer);
 
             Stage stage = (Stage) reportErrorLink
                     .getScene()

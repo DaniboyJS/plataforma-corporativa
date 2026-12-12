@@ -1,6 +1,8 @@
 package br.com.plataforma.login.controller;
 
 import java.io.IOException;
+
+import br.com.plataforma.config.ServiceContainer;
 import java.net.URL;
 
 import br.com.plataforma.login.repository.UserRepository;
@@ -31,6 +33,16 @@ public class PasswordResetController {
     private Label messageLabel;
 
     private PasswordResetService passwordResetService;
+    private ServiceContainer serviceContainer;
+
+    public void setServiceContainer(ServiceContainer serviceContainer) {
+        if (serviceContainer == null) {
+            throw new IllegalArgumentException(
+                    "ServiceContainer não pode ser nulo."
+            );
+        }
+        this.serviceContainer = serviceContainer;
+    }
 
     @FXML
     private void initialize() {
@@ -141,6 +153,9 @@ public class PasswordResetController {
 
             Scene scene = new Scene(loader.load());
 
+            LoginController loginController = loader.getController();
+            loginController.setServiceContainer(serviceContainer);
+
             Stage stage = (Stage) emailField
                     .getScene()
                     .getWindow();
@@ -148,7 +163,7 @@ public class PasswordResetController {
             stage.setScene(scene);
             stage.setTitle("Plataforma Corporativa");
 
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             e.printStackTrace();
             messageLabel.setText("Erro ao voltar para o login.");
         }

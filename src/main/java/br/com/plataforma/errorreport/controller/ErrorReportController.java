@@ -1,8 +1,10 @@
 package br.com.plataforma.errorreport.controller;
 
+import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.errorreport.repository.ErrorReportRepository;
 import br.com.plataforma.errorreport.service.ErrorReportService;
 import br.com.plataforma.login.repository.UserRepository;
+import br.com.plataforma.login.controller.LoginController;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -30,6 +32,16 @@ public class ErrorReportController {
     private Label messageLabel;
 
     private ErrorReportService errorReportService;
+    private ServiceContainer serviceContainer;
+
+    public void setServiceContainer(ServiceContainer serviceContainer) {
+        if (serviceContainer == null) {
+            throw new IllegalArgumentException(
+                    "ServiceContainer não pode ser nulo."
+            );
+        }
+        this.serviceContainer = serviceContainer;
+    }
 
     @FXML
     public void initialize() {
@@ -104,6 +116,9 @@ public class ErrorReportController {
 
             Scene scene = new Scene(loader.load());
 
+            LoginController loginController = loader.getController();
+            loginController.setServiceContainer(serviceContainer);
+
             Stage stage = (Stage) messageLabel
                     .getScene()
                     .getWindow();
@@ -111,7 +126,7 @@ public class ErrorReportController {
             stage.setScene(scene);
             stage.setTitle("Plataforma Corporativa");
 
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
 
             e.printStackTrace();
 
