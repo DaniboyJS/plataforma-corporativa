@@ -5,8 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
 
 import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.employee.repository.EmployeeRepository;
@@ -17,16 +21,22 @@ import br.com.plataforma.activity.model.Activity;
 
 class ServiceValidationTest {
 
-    private static ServiceContainer services;
+    @TempDir
+    Path tempDir;
 
-    private static int managerId;
-    private static int teamId;
-    private static int unauthorizedEmployeeId;
+    private TestDatabaseSupport testDatabase;
+    private ServiceContainer services;
 
-    private static Work testWork;
+    private int managerId;
+    private int teamId;
+    private int unauthorizedEmployeeId;
 
-    @BeforeAll
-    static void setUp() throws Exception {
+    private Work testWork;
+
+    @BeforeEach
+    void setUp() throws Exception {
+
+        testDatabase = TestDatabaseSupport.create(tempDir);
 
         EmployeeService employeeService = new EmployeeService(
                 new EmployeeRepository()
@@ -34,19 +44,16 @@ class ServiceValidationTest {
 
         services = new ServiceContainer(employeeService);
 
-        // Buscar uma equipe existente
-        List<Team> teams = services.getTeamService()
-                .findAllTeams();
+        managerId = 1;
 
-        assertFalse(
-                teams.isEmpty(),
-                "É necessário possuir pelo menos uma equipe cadastrada"
+        Team team = services.getTeamService().createTeam(
+                "Equipe de Teste",
+                "Equipe criada exclusivamente para o teste",
+                managerId
         );
 
-        Team team = teams.get(0);
-
         teamId = team.getId();
-        managerId = team.getManagerEmployeeId();
+        services.getTeamService().addEmployeeToTeam(teamId, 2);
 
         // Buscar um funcionário que não seja o gestor da equipe
         var employees = services.getEmployeeService()
@@ -70,6 +77,13 @@ class ServiceValidationTest {
                         LocalDate.now(),
                         LocalDate.now().plusDays(10)
                 );
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (testDatabase != null) {
+            testDatabase.close();
+        }
     }
 
     // =========================================================

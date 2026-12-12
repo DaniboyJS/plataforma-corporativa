@@ -6,8 +6,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
 
 import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.employee.model.Employee;
@@ -20,28 +24,33 @@ import br.com.plataforma.activity.model.Activity;
 
 public class ActivityAssignmentTest {
 
-    private static ServiceContainer services;
-    private static Team team;
-    private static int managerId;
-    private static int employeeId;
-    private static int outsiderId;
+    @TempDir
+    Path tempDir;
 
-    @BeforeAll
-    static void setUp() throws Exception {
+    private TestDatabaseSupport testDatabase;
+    private ServiceContainer services;
+    private Team team;
+    private int managerId;
+    private int employeeId;
+    private int outsiderId;
+
+    @BeforeEach
+    void setUp() throws Exception {
+
+        testDatabase = TestDatabaseSupport.create(tempDir);
 
         EmployeeService employeeService =
                 new EmployeeService(new EmployeeRepository());
 
         services = new ServiceContainer(employeeService);
 
-        List<Team> teams = services.getTeamService().findAllTeams();
-
-        assertFalse(teams.isEmpty(),
-                "Deve existir pelo menos uma equipe.");
-
-        team = teams.get(0);
-
-        managerId = team.getManagerEmployeeId();
+        managerId = 1;
+        team = services.getTeamService().createTeam(
+                "Equipe de Teste",
+                "Equipe criada exclusivamente para o teste",
+                managerId
+        );
+        services.getTeamService().addEmployeeToTeam(team.getId(), 2);
 
         List<TeamMember> members =
                 services.getTeamService().findTeamMembers(team.getId());
@@ -69,7 +78,14 @@ public class ActivityAssignmentTest {
         }
     }
 
-    private static Activity createActivity() throws Exception {
+    @AfterEach
+    void tearDown() {
+        if (testDatabase != null) {
+            testDatabase.close();
+        }
+    }
+
+    private Activity createActivity() throws Exception {
 
         Work work = services.getWorkService().createWork(
                 "Teste atribuição",

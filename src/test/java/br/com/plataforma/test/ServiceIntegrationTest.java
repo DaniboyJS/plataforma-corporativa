@@ -5,8 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
 
 import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.employee.repository.EmployeeRepository;
@@ -17,16 +21,37 @@ import br.com.plataforma.work.model.Work;
 
 class ServiceIntegrationTest {
 
-    private static ServiceContainer services;
+    @TempDir
+    Path tempDir;
 
-    @BeforeAll
-    static void setUp() {
+    private TestDatabaseSupport testDatabase;
+    private ServiceContainer services;
+
+    @BeforeEach
+    void setUp() throws Exception {
+
+        testDatabase = TestDatabaseSupport.create(tempDir);
 
         EmployeeService employeeService = new EmployeeService(
                 new EmployeeRepository()
         );
 
         services = new ServiceContainer(employeeService);
+
+        var team = services.getTeamService().createTeam(
+                "Equipe de Teste",
+                "Equipe criada exclusivamente para o teste",
+                1
+        );
+
+        services.getTeamService().addEmployeeToTeam(team.getId(), 2);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (testDatabase != null) {
+            testDatabase.close();
+        }
     }
 
     @Test
