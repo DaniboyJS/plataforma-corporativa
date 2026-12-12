@@ -30,3 +30,9 @@ bin/
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+# Banco operacional local (gerado automaticamente pela aplicação)
+/data/plataforma.db
+/data/plataforma.db-shm
+/data/plataforma.db-wal
+/data/plataforma.db-journal

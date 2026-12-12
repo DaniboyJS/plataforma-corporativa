@@ -66,7 +66,7 @@ public class PopulateCompanyDatabase {
             Database.initialize();
 
             populateEmployees();
-            populateAccounts();
+            populateAccounts(true);
 
             System.out.println("\nPreparação dos dados concluída!");
 
@@ -75,6 +75,24 @@ public class PopulateCompanyDatabase {
                     "Erro ao preparar dados de teste: " + e.getMessage()
             );
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Garante que as três contas de demonstração existam no banco da
+     * aplicação. Deve ser chamada depois de Database.initialize().
+     *
+     * Os funcionários continuam armazenados em empresa.db; este método
+     * cria somente as credenciais e não cria equipes, trabalhos ou atividades.
+     */
+    public static void initializeDemoAccounts() {
+        try {
+            populateAccounts(false);
+        } catch (SQLException e) {
+            throw new IllegalStateException(
+                    "Não foi possível preparar as contas de demonstração.",
+                    e
+            );
         }
     }
 
@@ -159,7 +177,8 @@ public class PopulateCompanyDatabase {
      * Consulta os funcionários no banco administrativo
      * e cria suas respectivas contas no banco da aplicação.
      */
-    private static void populateAccounts() throws SQLException {
+    private static void populateAccounts(boolean printCredentials)
+            throws SQLException {
 
         String findEmployeeSql = """
                 SELECT id
@@ -170,9 +189,7 @@ public class PopulateCompanyDatabase {
         String insertAccountSql = """
                 INSERT INTO users (employee_id, password_hash, role)
                 VALUES (?, ?, ?)
-                ON CONFLICT(employee_id) DO UPDATE SET
-                    password_hash = excluded.password_hash,
-                    role = excluded.role
+                ON CONFLICT(employee_id) DO NOTHING
                 """;
 
         try (Connection administrativeConnection =
@@ -254,7 +271,9 @@ public class PopulateCompanyDatabase {
             }
         }
 
-        printTestAccounts();
+        if (printCredentials) {
+            printTestAccounts();
+        }
     }
 
     /*

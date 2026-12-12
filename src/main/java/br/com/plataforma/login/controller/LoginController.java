@@ -3,6 +3,7 @@ package br.com.plataforma.login.controller;
 import br.com.plataforma.config.ServiceContainer;
 import br.com.plataforma.errorreport.controller.ErrorReportController;
 import br.com.plataforma.database.Database;
+import br.com.plataforma.database.PopulateCompanyDatabase;
 import br.com.plataforma.employee.repository.EmployeeRepository;
 import br.com.plataforma.login.model.User;
 import br.com.plataforma.login.repository.UserRepository;
@@ -56,6 +57,7 @@ public class LoginController {
         messageLabel.setText("");
 
         Database.initialize();
+        PopulateCompanyDatabase.initializeDemoAccounts();
 
         UserRepository userRepository = new UserRepository();
         EmployeeRepository employeeRepository = new EmployeeRepository();
